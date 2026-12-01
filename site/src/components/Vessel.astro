@@ -223,15 +223,17 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
         </form>
       </div>
       <div class="cargo-body">
-      <Image
-        class="cargo-shot"
-        src={b.p.image}
-        alt={b.p.imageAlt}
-        widths={[480, 720, 960]}
-        sizes="(min-width: 768px) 32rem, 92vw"
-        format="avif"
-        loading="lazy"
-      />
+      <div class="cargo-hold">
+        <Image
+          class="cargo-shot"
+          src={b.p.image}
+          alt={b.p.imageAlt}
+          widths={[480, 720, 960]}
+          sizes="(min-width: 768px) 32rem, 92vw"
+          format="avif"
+          loading="lazy"
+        />
+      </div>
       <div class="p-5 sm:p-7">
         <span class="kicker">Contents</span>
         <h2
@@ -794,22 +796,30 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
   .cargo-body {
     display: grid;
   }
+  /* The screenshot is always shown whole (every shot is 16:10). On wide screens it sits in the
+     lit hold, which runs the height of the text beside it, instead of being cropped to fill it. */
   .cargo-shot {
+    display: block;
     inline-size: 100%;
     block-size: auto;
     aspect-ratio: 16 / 10;
-    object-fit: cover;
-    object-position: top;
+    object-fit: contain;
   }
   @media (min-width: 768px) {
     .cargo-body {
       grid-template-columns: 1.15fr 1fr;
-      align-items: start;
+    }
+    .cargo-hold {
+      display: grid;
+      align-content: center;
+      padding: 1.5rem;
+      background:
+        radial-gradient(ellipse 70% 60% at 50% 45%, rgb(241 195 106 / 0.22), transparent 70%),
+        repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 6px, transparent 6px 12px, rgb(0 0 0 / 0.18) 12px 18px, transparent 18px 24px),
+        linear-gradient(to bottom, #0b0c0d, #1d1f22 55%, #0b0c0d);
     }
     .cargo-shot {
-      block-size: 100%;
-      min-block-size: 100%;
-      border-inline-end: 1px solid var(--border);
+      outline: 1px solid rgb(255 255 255 / 0.12);
     }
   }
   .others {
