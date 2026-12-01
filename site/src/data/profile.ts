@@ -10,6 +10,7 @@ import noteReadShot from '../../../docs/noteread.png';
 import boardShot from '../../../docs/board.png';
 import siteShot from '../../../docs/lukeda.png';
 import rumboShot from '../../../docs/rumbo.png';
+import linceShot from '../../../docs/lince.png';
 import { links } from '../config';
 
 export interface Link {
@@ -44,6 +45,16 @@ export const projects: Project[] = [
       { label: 'Play', href: '/rpg/' },
       { label: 'Source', href: repoTree('rpg') },
     ],
+  },
+  {
+    name: 'Lince',
+    summary: 'Focus check before high-risk work. MOEVE Challenge winner.',
+    detail:
+      'Won the preliminary round and the final of the MOEVE Innovation Challenge. Before a critical task, an operator plays two of ten validated cognitive tests (N-Back, Stroop, PVT, Tower of London, stop signal and others) in about two minutes. Under 40 out of 100 the task stays locked and the app runs a guided breathing session before a retry; after three failed attempts it sends the operator to their supervisor. Managers see team averages and the spread across levels, compared with seven other plants, but never an individual score. Text scaling, high contrast and colour-blind filters, and an offline Android build.',
+    stack: ['TypeScript', 'React', 'Vite', 'Tailwind CSS', 'Recharts', 'Capacitor', 'Docker'],
+    image: linceShot,
+    imageAlt: 'Lince on a phone: demo login, a result of 89 (high focus) and the manager panel comparing plants',
+    links: [],
   },
   {
     name: 'AudioSend',

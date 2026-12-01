@@ -132,6 +132,13 @@ Written for recruiters: direct, brief, specific, first person. No buzzwords. The
 
 ---
 
+### Lince (MOEVE Innovation Challenge, 1st place)
+- **Location**: not in this repo; a container in `site/src/data/profile.ts` only. No public link. Screenshot `docs/lince.png` (three phone screens composed to 1280x800).
+- **Category**: industrial safety · cognitive assessment
+- **Description**: Before a critical task an operator takes 2 of 10 cognitive tests (~2 min). Score < 40 locks the task and offers guided breathing; 3 failures send them to a supervisor. Managers see anonymised team aggregates and a comparison with 7 plants. React + TypeScript + Vite, Capacitor Android build, Docker/Nginx.
+
+---
+
 ## Adding a New Project — Checklist
 1. Add the project to `projects` in `site/src/data/profile.ts` (it becomes a container)
 2. Add a 1280×800 screenshot to `docs/` and import it there
