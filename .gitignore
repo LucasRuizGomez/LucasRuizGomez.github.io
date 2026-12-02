@@ -7,3 +7,37 @@ rpg/assets/ProjectUtumno_full.png
 
 # Local-only files (images to upload by hand, drafts)
 private/
+
+# CraftPix packs: their licence allows using the art in the game but not redistributing the packs,
+# so only the images the game loads (config/assets.json) and each pack's licence are committed.
+# The rest (zips, PSD/Aseprite sources, the water pack used by tools/pixelize_water.py) stays local.
+rpg/assets/craftpix-*.zip
+rpg/assets/craftpix-*/**
+!rpg/assets/craftpix-*/**/
+!rpg/assets/craftpix-*/Licen*.txt
+!rpg/assets/craftpix-net-523429-free-water-effects-sprite-pack/**/
+rpg/assets/craftpix-net-523429-free-water-effects-sprite-pack/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Tileset/Tiled_Map.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Tileset/Chest.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Tileset/Meat.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Tileset/Torch.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Tileset/Gate.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/UI/UI.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Knife.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Charge_1.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Charge_2.png
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_1/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_2/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_3/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_4/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_5/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_6/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_7/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_8/**
+!rpg/assets/craftpix-net-749505-free-medieval-fortress-top-down-pixel-minigame-kit/Characters/Character_9/**
+!rpg/assets/craftpix-net-789196-free-top-down-hunt-animals-pixel-sprite-pack/PNG/With_Shadow/**
+!rpg/assets/craftpix-net-974061-free-rocks-and-stones-top-down-pixel-art/PNG/Objects_separately/**
+!rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Icons.png
+!rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Main_tiles.png
+!rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Buttons.png
+!rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Inventory.png
