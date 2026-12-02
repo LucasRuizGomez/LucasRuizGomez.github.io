@@ -1,6 +1,7 @@
 // Site settings. Everything site-specific lives here or in src/data/profile.ts; never hardcode
 // it in a component.
-import defaultOgImage from './assets/the-cranes-at-kieldrecht.avif';
+// Link preview card (X, LinkedIn, WhatsApp...): name, tagline and the ship, 1200x630.
+import defaultOgImage from './assets/share-card.png';
 
 export const site = {
   name: 'Lucas Ruiz Gómez',
