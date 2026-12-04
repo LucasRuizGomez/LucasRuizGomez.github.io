@@ -58,7 +58,7 @@ class App {
     double ui_ = 1, acc_ = 0;
     uint64_t lastCounter_ = 0;
     long frameNo_ = 0;
-    enum class Scheme { Keys, Mouse, Pad } scheme_ = Scheme::Keys;
+    enum class Scheme { Keys, Mouse, Pad, Touch } scheme_ = Scheme::Keys;
     std::string padDir_;
     int padRepeat_ = 0;
 
@@ -150,6 +150,34 @@ class App {
     void closeButton(double x, double y);
     void bar(double x, double y, double w, double h, double frac, Color fill, Color back);
     Color rarityColor(const Item& it) const;
+
+    // ── touch controls (touch.cpp) ──
+    struct TouchButton {
+        std::string action;
+        double x, y, r;   // a circle, interface units
+    };
+    struct TouchRect {
+        std::string action;
+        double x, y, w, h;
+        std::string label;
+    };
+    std::vector<TouchButton> touchBtns_;
+    std::vector<TouchRect> touchMenu_;
+    std::vector<TouchRect> hudSlots_;            // the action bar's slots, measured by drawHud, tappable in play
+    double hudBar_[4] = {0, 0, 0, 0};            // the action bar with its globes (x, y, w, h), measured by drawHud
+    double prompt_[4] = {0, 0, 0, 0};            // the "Talk / Open" prompt, tappable
+    bool promptShown_ = false;
+    std::map<int64_t, std::string> fingerJobs_;  // what each finger on the screen is doing
+    int64_t stickFinger_ = -1;
+    double stickBaseX_ = 0, stickBaseY_ = 0, stickX_ = 0, stickY_ = 0, stickHomeX_ = 0, stickHomeY_ = 0;
+    double touchMoveX_ = 0, touchMoveY_ = 0, touchMenuBottom_ = 0;
+    bool touchAttack_ = false, touchShoot_ = false;
+    double css(double px) const;                 // interface units for a length in CSS pixels
+    bool touchMode() const;
+    std::string keyOr(const std::string& action, const std::string& touchWord) const;   // a key name, or a word for touch
+    void touchLayout();
+    void touchInput();
+    void drawTouch();
 
     // ── HUD and in-game screens (hud.cpp, screens.cpp) ──
     void drawHud();

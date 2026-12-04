@@ -486,7 +486,7 @@ void App::drawPause() {
         const auto hint = wrap(noticeT_ > 0 ? notice_ : entries[pauseSel_].hint, DW - 48, 13);
         for (size_t i = 0; i < hint.size(); i++) text(hint[i], DX + DW / 2, hy + i * 17.0, noticeT_ > 0 ? pal::ok : pal::muted, 13, noticeT_ > 0 ? 1 : 0, Align::Center);
     }
-    text(scheme_ == Scheme::Pad ? "B or Start: resume" : "Esc: resume", DX + DW / 2, DY + DH - 20, pal::gold, 13, 1, Align::Center);
+    text(scheme_ == Scheme::Pad ? "B or Start: resume" : scheme_ == Scheme::Touch ? "Tap Resume to play on" : "Esc: resume", DX + DW / 2, DY + DH - 20, pal::gold, 13, 1, Align::Center);
 
     // Right side: context
     const double RX = DX + DW + 16, RW = uiW() - RX - 16;
@@ -499,9 +499,14 @@ void App::drawPause() {
         const double W = std::min(RW, 620.0);
         panel(RX, DY, W, DH);
         text("Controls", RX + 24, DY + 38, pal::text, 22, 1);
-        text(scheme_ == Scheme::Pad ? "Showing: gamepad" : "Showing: keyboard and mouse", RX + W - 24, DY + 38, pal::faint, 12, 0, Align::Right);
+        text(scheme_ == Scheme::Pad ? "Showing: gamepad" : scheme_ == Scheme::Touch ? "Showing: touch screen" : "Showing: keyboard and mouse", RX + W - 24, DY + 38, pal::faint, 12, 0, Align::Right);
         std::vector<std::pair<std::string, std::string>> lines;
-        if (scheme_ == Scheme::Pad)
+        if (scheme_ == Scheme::Touch)
+            lines = {{"Move", "Thumb anywhere on the left half"}, {"Attack", "Big button (hold to keep swinging)"}, {"Crossbow", "Bow button (aims itself)"},
+                     {"Dodge roll", "Roll"},                       {"Use, talk, open", "Use, or tap the prompt"},           {"Skills, potions, mount", "Tap them on the bar"},
+                     {"Bag, quests, map", "Buttons along the top"},  {"Menus", "Tap to choose, tap again to use"},          {"Long lists", "Swipe up and down"},
+                     {"Menu", "Menu button"}};
+        else if (scheme_ == Scheme::Pad)
             lines = {{"Move", "Left stick / d-pad"}, {"Attack", "X"}, {"Skill tree", "RB"}, {"Crossbow", "RT (right stick aims)"}, {"Whirlwind", "LT"}, {"Dodge roll", "B"},
                      {"Use, talk", "A"},             {"Quick heal", "Y"},  {"Bag / crafting", "Back / LB"},       {"Mount", "L3"},     {"World map", "R3"}, {"Menu", "Start"}};
         else {
@@ -517,7 +522,7 @@ void App::drawPause() {
             text(lines[i].first, RX + 32, y, pal::muted, 14);
             text(lines[i].second, RX + W - 32, y, pal::text, 14, 1, Align::Right);
         }
-        text("Rebind keys under Settings · Esc back", RX + W / 2, DY + DH - 20, pal::muted, 12, 0, Align::Center);
+        text(scheme_ == Scheme::Touch ? "A keyboard or gamepad works too" : "Rebind keys under Settings · Esc back", RX + W / 2, DY + DH - 20, pal::muted, 12, 0, Align::Center);
         return;
     }
     // Journal: what you are in the middle of

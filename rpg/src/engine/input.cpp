@@ -1,6 +1,7 @@
 #include "engine/input.h"
 
 #include <SDL.h>
+#include <algorithm>
 #include <cmath>
 
 namespace hc {
@@ -70,13 +71,86 @@ std::string keyLabel(const std::string& c) {
     return c;
 }
 
+void Input::fingerEvent(int type, int64_t id, double nx, double ny) {
+    touched = true;
+    const double x = nx * viewW, y = ny * viewH;
+    if (type == SDL_FINGERDOWN) {
+        Finger f{id, x, y, x, y};
+        std::erase_if(fingers, [&](const Finger& g) { return g.id == id; });
+        fingers.push_back(f);
+        fingerDowns.push_back(f);
+        if (fingerMode != FingerMode::Off && mouseFinger_ < 0) {
+            mouseFinger_ = id;
+            fingerSwiped_ = false;
+            scrollAcc_ = 0;
+            scrollLastY_ = y;
+            mouseX = x;
+            mouseY = y;
+            if (fingerMode == FingerMode::Drag) {   // pressed straight away, so it can be dragged
+                mouseLeft = true;
+                clicks.push_back({0, x, y, true});
+            }
+        }
+        return;
+    }
+    auto it = std::find_if(fingers.begin(), fingers.end(), [&](const Finger& g) { return g.id == id; });
+    if (it == fingers.end()) return;
+    it->x = x;
+    it->y = y;
+    const Finger f = *it;
+    if (type == SDL_FINGERUP) {
+        fingers.erase(it);
+        fingerUps.push_back(f);
+    }
+    if (id != mouseFinger_) return;
+    if (std::hypot(f.x - f.x0, f.y - f.y0) > fingerSlop) fingerSwiped_ = true;
+    if (type == SDL_FINGERMOTION) {
+        if (fingerMode == FingerMode::Drag) {
+            mouseX = x;
+            mouseY = y;
+            mouseMoved = true;
+        } else if (fingerSwiped_) {   // natural scrolling: the list follows the finger
+            scrollAcc_ += y - scrollLastY_;
+            scrollLastY_ = y;
+            while (scrollAcc_ >= scrollStep) {
+                wheel += 1;
+                scrollAcc_ -= scrollStep;
+            }
+            while (scrollAcc_ <= -scrollStep) {
+                wheel -= 1;
+                scrollAcc_ += scrollStep;
+            }
+        }
+        return;
+    }
+    // lifted
+    mouseFinger_ = -1;
+    if (fingerMode == FingerMode::Drag) {
+        mouseX = x;
+        mouseY = y;
+        mouseLeft = false;
+        releases.push_back({0, x, y, true});
+    } else if (!fingerSwiped_) {   // a tap: click where it came down
+        mouseX = f.x0;
+        mouseY = f.y0;
+        clicks.push_back({0, f.x0, f.y0, true});
+        releases.push_back({0, f.x0, f.y0, true});
+    }
+}
+
 void Input::poll() {
     presses.clear();
     clicks.clear();
     releases.clear();
     padPresses.clear();
+    fingerDowns.clear();
+    fingerUps.clear();
     wheel = 0;
-    resized = mouseMoved = lostFocus = false;
+    resized = mouseMoved = lostFocus = touched = false;
+    if (fingerMode == FingerMode::Off && mouseFinger_ >= 0) {   // play resumed while a finger was working a menu
+        mouseFinger_ = -1;
+        mouseLeft = false;
+    }
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
@@ -86,6 +160,8 @@ void Input::poll() {
                 if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) resized = true;
                 if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
                     keys.clear();
+                    fingers.clear();
+                    mouseFinger_ = -1;
                     mouseLeft = mouseRight = false;
                     lostFocus = true;
                 }
@@ -98,13 +174,18 @@ void Input::poll() {
                 break;
             }
             case SDL_KEYUP: keys.erase(codeFor(e.key.keysym.scancode)); break;
+            case SDL_FINGERDOWN:
+            case SDL_FINGERMOTION:
+            case SDL_FINGERUP: fingerEvent(static_cast<int>(e.type), static_cast<int64_t>(e.tfinger.fingerId), e.tfinger.x, e.tfinger.y); break;
             case SDL_MOUSEMOTION:
+                if (e.motion.which == SDL_TOUCH_MOUSEID) break;   // a finger copied as a mouse: fingers are handled above
                 if (std::hypot(e.motion.x - mouseX, e.motion.y - mouseY) > 6 && mouseUsed) mouseMoved = true;
                 mouseX = e.motion.x;
                 mouseY = e.motion.y;
                 mouseUsed = true;
                 break;
             case SDL_MOUSEBUTTONDOWN:
+                if (e.button.which == SDL_TOUCH_MOUSEID) break;
                 mouseX = e.button.x;
                 mouseY = e.button.y;
                 mouseUsed = true;
@@ -117,6 +198,7 @@ void Input::poll() {
                 }
                 break;
             case SDL_MOUSEBUTTONUP:
+                if (e.button.which == SDL_TOUCH_MOUSEID) break;
                 mouseX = e.button.x;
                 mouseY = e.button.y;
                 if (e.button.button == SDL_BUTTON_LEFT) {

@@ -57,9 +57,11 @@ EM_JS(char*, js_query, (const char* name), {
     return stringToNewUTF8(v === "" ? "1" : v);
 });
 EM_JS(void, js_cursor, (int cross), { Module.canvas.style.cursor = cross ? "crosshair" : "default"; });
+EM_JS(int, js_touch_screen, (), { return window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? 1 : 0; });
 EM_JS(void, js_page_link, (int visible), {
     var el = document.getElementById("backLink");
     if (el) el.hidden = !visible;
+    document.body.classList.toggle("playing", !visible);   // the page's own buttons step aside during a game
 });
 
 std::string dataRoot() { return "/"; }
@@ -107,6 +109,7 @@ void fetchMusic(const std::string& fileName, std::function<void(const std::strin
 void setCrosshair(bool on) { js_cursor(on ? 1 : 0); }
 void showPageLink(bool visible) { js_page_link(visible ? 1 : 0); }
 bool canQuit() { return false; }
+bool touchScreen() { return js_touch_screen() != 0 || !queryParam("touch").empty(); }
 std::string queryParam(const std::string& name) {
     char* v = js_query(name.c_str());
     if (!v) return "";
@@ -163,6 +166,7 @@ void setCrosshair(bool on) {
 }
 void showPageLink(bool) {}
 bool canQuit() { return true; }
+bool touchScreen() { return !queryParam("touch").empty(); }
 std::string queryParam(const std::string& name) {
     auto it = g_args.find(name);
     return it == g_args.end() ? "" : it->second;

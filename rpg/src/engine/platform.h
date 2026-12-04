@@ -22,6 +22,7 @@ std::string timestamp();          // "2026-11-16 14:05"
 void setCrosshair(bool on);       // mouse cursor shape
 void showPageLink(bool visible);  // the "back to site" link on the web page
 bool canQuit();                   // false in the browser
+bool touchScreen();               // a phone or tablet: the main pointer is a finger (or ?touch to force it)
 std::string queryParam(const std::string& name);   // debug switches: URL query on the web, --name=value on desktop
 void setArgs(int argc, char** argv);
 

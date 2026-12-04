@@ -115,14 +115,17 @@ void App::drawCrafting() {
     }
     const double fy = Y + H - 26;
     double fx = X + 24;
-    fx += keycap("Up / Down", fx, fy - 11, 22) + 8;
-    text("Recipe", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
-    fx += 62;
-    fx += keycap("Left / Right", fx, fy - 11, 22) + 8;
-    text("Category", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
-    fx += 78;
-    fx += keycap(bindLabel("craft"), fx, fy - 11, 22) + 8;
-    text("Close", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+    if (touchMode()) text("Tap a recipe, tap it again to craft · Tap a tab for another kind", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+    else {
+        fx += keycap("Up / Down", fx, fy - 11, 22) + 8;
+        text("Recipe", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+        fx += 62;
+        fx += keycap("Left / Right", fx, fy - 11, 22) + 8;
+        text("Category", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+        fx += 78;
+        fx += keycap(bindLabel("craft"), fx, fy - 11, 22) + 8;
+        text("Close", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+    }
     closeButton(X + W - 40, Y + 14);
 }
 
@@ -311,10 +314,17 @@ void App::drawWorldMap() {
             box(p.x - 5, p.y - 5, 10, 10, Color(224, 80, 60), Color(255, 255, 255), 2);
         }
     }
-    text(std::string(mapWhole_ ? "Tab: this region" : "Tab: the whole map") + " · Blue: waypoint · Purple: dungeon · Orange: the way to another land · " + bindLabel("map") +
-             " or Esc close",
-         X + w / 2, Y + h + 22, pal::muted, 12, 0, Align::Center);
+    if (touchMode()) text("Blue: waypoint · Purple: dungeon · Orange: the way to another land · Tap outside the map to close", X + w / 2, Y + h + 22, pal::muted, 12, 0, Align::Center);
+    else
+        text(std::string(mapWhole_ ? "Tab: this region" : "Tab: the whole map") + " · Blue: waypoint · Purple: dungeon · Orange: the way to another land · " + bindLabel("map") + " or Esc close", X + w / 2, Y + h + 22,
+             pal::muted, 12, 0, Align::Center);
     hit(0, 0, uiW(), uiH(), [this] { setMode(Mode::Play); });
+    if (touchMode()) {   // Tab's job: this region or the whole map
+        const std::string label = mapWhole_ ? "This region" : "Whole map";
+        const double bw = textW(label, 13, 1) + 32, bx = X + w / 2 - bw / 2, by = std::max(8.0, Y - 40);
+        button(bx, by, bw, 30, label, false, 13);
+        hit(bx, by, bw, 30, [this] { mapWhole_ = !mapWhole_; });
+    }
 }
 
 std::vector<const TownDef*> App::travelList() const {
@@ -353,13 +363,13 @@ void App::drawTravel() {
 void App::drawDead() {
     const TownDef* t = db_.town(sim_->P.lastTown);
     centerCard("You fell", "You wake by the fire in " + (t ? t->name : std::string("town")) + ". You keep your gear.", {{"Deaths so far", std::to_string(sim_->deaths)}, {"Gold lost", std::to_string(static_cast<int>(sim_->countItem("gold") * db_.tuning.goldLost))}},
-               "Enter to wake up");
+               touchMode() ? "Tap to wake up" : "Enter to wake up");
 }
 
 void App::drawVictory() {
     const Item* w = sim_->equipped(EquipSlot::Weapon);
     centerCard("The Hollow King has fallen", "A stairway has opened beneath his throne...",
-               {{"Time played", playTime(sim_->time)}, {"Level", std::to_string(sim_->P.level)}, {"Deaths", std::to_string(sim_->deaths)}, {"Weapon", w ? sim_->itemName(*w) : "Fists"}}, "Enter to keep exploring");
+               {{"Time played", playTime(sim_->time)}, {"Level", std::to_string(sim_->P.level)}, {"Deaths", std::to_string(sim_->deaths)}, {"Weapon", w ? sim_->itemName(*w) : "Fists"}}, touchMode() ? "Tap to keep exploring" : "Enter to keep exploring");
 }
 
 }   // namespace hc

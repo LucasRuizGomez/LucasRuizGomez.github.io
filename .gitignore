@@ -41,3 +41,15 @@ rpg/assets/craftpix-net-523429-free-water-effects-sprite-pack/**
 !rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Main_tiles.png
 !rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Buttons.png
 !rpg/assets/craftpix-net-255216-free-basic-pixel-art-ui-for-rpg/PNG/Inventory.png
+
+# Promo video (promo/): recordings, renders and generated media stay local
+footage/
+out/
+promo/node_modules/
+promo/public/footage/
+promo/out/
+promo/capture/shots/
+promo/capture/frames/
+promo/capture/f10/
+promo/capture/tmp/
+promo/capture/*.png

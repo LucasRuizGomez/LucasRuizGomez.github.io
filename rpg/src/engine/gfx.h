@@ -30,6 +30,7 @@ class Gfx {
 
     int width() const { return dw_; }
     int height() const { return dh_; }
+    double pixelRatio() const { return ratio_; }   // device pixels per CSS pixel on the web (1 on desktop)
     // Adopts the current window / canvas size. Returns true when it changed.
     bool syncSize();
     void setFullscreen(bool on);
@@ -67,7 +68,7 @@ class Gfx {
     SDL_Window* win_ = nullptr;
     SDL_Renderer* ren_ = nullptr;
     int dw_ = 0, dh_ = 0;
-    double scale_ = 1, ox_ = 0, oy_ = 0, alpha_ = 1;
+    double scale_ = 1, ox_ = 0, oy_ = 0, alpha_ = 1, ratio_ = 1;
     bool headless_ = false;
 };
 

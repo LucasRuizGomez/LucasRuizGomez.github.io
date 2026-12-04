@@ -20,14 +20,17 @@ void App::drawHud() {
         double cool = 0;
         int cdTicks = 0;
         bool locked = false, ready = false, dim = false;
+        std::string action;   // what a tap on it does (touch)
     };
     std::vector<Slot> slots;
     const Item* weapon = sim.equipped(EquipSlot::Weapon);
     slots.push_back({btnLabel("attack"), weapon ? weapon->id : "", "Fists", ""});
+    slots.back().action = "attack";
     {
         Slot s{btnLabel("shoot"), "bow", "", sim.hasItem("bow") ? std::to_string(sim.countItem("arrows")) : ""};
         s.locked = !sim.hasItem("bow");
         s.dim = !s.locked && sim.countItem("arrows") == 0;
+        s.action = "shoot";
         slots.push_back(s);
     }
     {
@@ -36,6 +39,7 @@ void App::drawHud() {
         s.cool = static_cast<double>(P.whirlCd) / std::max(1, sim.whirlCooldown());
         s.ready = !s.locked && P.whirlCd <= 0;
         s.cdTicks = P.whirlCd;
+        s.action = "skill";
         slots.push_back(s);
     }
     for (const auto& ab : Sim::abilities()) {   // the other active skills from the tree
@@ -44,6 +48,7 @@ void App::drawHud() {
         s.cdTicks = sim.abilityCooldown(ab.id);
         s.cool = static_cast<double>(s.cdTicks) / std::max(1, ab.cooldown);
         s.ready = !s.locked && s.cdTicks <= 0;
+        s.action = ab.id;
         slots.push_back(s);
     }
     {
@@ -56,19 +61,22 @@ void App::drawHud() {
         const int n = sim.countItem("potion") + sim.countItem("roast") + sim.countItem("bandage") + sim.countItem("meat");
         Slot s{btnLabel("heal"), healIcon.empty() ? "potion" : healIcon, "", healIcon.empty() ? "" : std::to_string(n)};
         s.dim = healIcon.empty();
+        s.action = "heal";
         slots.push_back(s);
     }
     static const char* QUICK[3][2] = {{"bandage", "quick1"}, {"roast", "quick2"}, {"potion", "quick3"}};
     for (const auto& qk : QUICK) {
         const int n = sim.countItem(qk[0]);
-        Slot s{scheme_ != Scheme::Pad ? bindLabel(qk[1]) : "", qk[0], "", n ? std::to_string(n) : ""};
+        Slot s{scheme_ == Scheme::Keys || scheme_ == Scheme::Mouse ? bindLabel(qk[1]) : "", qk[0], "", n ? std::to_string(n) : ""};
         s.dim = n == 0;
+        s.action = qk[1];
         slots.push_back(s);
     }
     {
         const std::string mount = sim.chosenMount();
         Slot s{btnLabel("mount"), mount.empty() ? "mount_boar" : mount, "", ""};
         s.locked = mount.empty();
+        s.action = "mount";
         slots.push_back(s);
     }
 
@@ -78,6 +86,11 @@ void App::drawHud() {
     const double bx0 = std::round((uiW() - totalW) / 2) + ORB - 12, by0 = std::round(uiH() - barH - 8);
     // the bar: a dark iron plate with a brass rim, and an experience strip along its top
     panel(bx0, by0, barW, barH);
+    hudSlots_.clear();
+    hudBar_[0] = bx0 - ORB + 14;
+    hudBar_[1] = std::min(by0, uiH() - ORB - 4);
+    hudBar_[2] = barW + ORB * 2 - 28;
+    hudBar_[3] = uiH() - hudBar_[1];
     const double xpFrac = P.level >= db_.tuning.maxLevel ? 1 : static_cast<double>(P.xp) / std::max(1, sim.xpToNext());
     box(bx0 + 12, by0 + 8, barW - 24, 5, Color(16, 12, 20), Color(8, 6, 6));
     g_.fillRect(bx0 + 13, by0 + 9, std::round((barW - 26) * xpFrac), 3, pal::xp);
@@ -86,6 +99,7 @@ void App::drawHud() {
         const Slot& s = slots[i];
         const double x = bx0 + 14 + i * (SS + GAP), sy = by0 + 18;
         slotBox(x, sy, SS, SS, s.locked);
+        hudSlots_.push_back({s.locked ? "" : s.action, x - GAP / 2, sy - 6, SS + GAP, SS + 12, ""});
         if (!s.icon.empty()) {
             const bool glyph = s.icon.rfind("owl_", 0) == 0, skillIcon = s.icon.rfind("ic_", 0) == 0;
             g_.setAlpha(s.locked ? 0.22 : s.dim ? 0.4 : 1);
@@ -130,12 +144,12 @@ void App::drawHud() {
     globe(bx0 + barW - 14, gy, xpFrac, spr_.ui.orbViolet, "Level " + std::to_string(P.level), capped ? "max level" : std::to_string(P.xp) + " / " + std::to_string(sim.xpToNext()));
     if (const int pts = sim.skillPoints(); pts > 0) {   // unspent skill points nag gently, above the experience globe
         g_.setAlpha(0.75 + 0.25 * std::sin(tick * 0.1));
-        shadowText("+" + std::to_string(pts) + (pts == 1 ? " skill point" : " skill points") + " · " + bindLabel("skills"), bx0 + barW - 14 + ORB / 2, gy - 8, pal::ltGold, 12, 1, Align::Center);
+        shadowText("+" + std::to_string(pts) + (pts == 1 ? " skill point" : " skill points") + " · " + keyOr("skills", "Skills"), bx0 + barW - 14 + ORB / 2, gy - 8, pal::ltGold, 12, 1, Align::Center);
         g_.setAlpha(1);
     }
 
-    // Blessings from shrines, top left
-    double y = 16;
+    // Blessings from shrines, top left (under the menu buttons on a touch screen)
+    double y = touchMode() && touchMenuBottom_ > 0 ? touchMenuBottom_ + 8 : 16;
     for (const auto& b : P.buffs) {
         if (b.t <= 0) continue;
         const char* name = b.id == "frenzy" ? "Fury" : b.id == "protection" ? "Stone" : b.id == "swift" ? "Wind" : "Fortune";
@@ -161,11 +175,17 @@ void App::drawHud() {
     }
 
     // Interaction prompt over whatever the hero is facing
+    promptShown_ = false;
     if (sim.focus.kind != Focus::Kind::None && sim.mode == Mode::Play) {
         const Vec2 s = toScreen(sim.focus.x, sim.focus.y);
         const std::string key = btnLabel("interact");
         const double lw = textW(sim.focus.label, 13, 1) + std::max(0.0, textW(key, 10, 1) - 8), w = lw + 42, x = std::round(s.x - w / 2), py = std::round(s.y - 34);
         panel(x - 2, py - 2, w + 4, 30);
+        prompt_[0] = x - 2;
+        prompt_[1] = py - 2;
+        prompt_[2] = w + 4;
+        prompt_[3] = 30;
+        promptShown_ = true;
         const double kw = keycap(key, x + 6, py + 5, 16);
         text(sim.focus.label, x + 12 + kw, py + 13, pal::text, 13, 1, Align::Left, Baseline::Middle);
     }
@@ -221,7 +241,8 @@ void App::drawHud() {
     // Controls hint: only for the first half minute of a new game (they are always in the pause menu)
     if (sim.mode == Mode::Play && sim.tickCount < 1800 && P.level == 1) {
         std::string hint;
-        if (scheme_ == Scheme::Pad) hint = "Stick move · X attack · RT crossbow · LT whirlwind · B roll · A use · Y heal · LB craft · RB skills · Back bag · Start menu";
+        if (scheme_ == Scheme::Touch) hint = sim.flying() ? "Left thumb: fly · Tap the mount on the bar to land · Menu: pause" : "Left thumb: move · Right: attack, roll, crossbow, use · Tap the bar for skills and potions";
+        else if (scheme_ == Scheme::Pad) hint = "Stick move · X attack · RT crossbow · LT whirlwind · B roll · A use · Y heal · LB craft · RB skills · Back bag · Start menu";
         else if (sim.flying()) hint = "WASD fly · " + bindLabel("mount") + " land over open ground · " + bindLabel("recall") + " recall · " + bindLabel("map") + " map · Esc menu";
         else {
             const std::string atk = scheme_ == Scheme::Mouse ? "Left click" : bindLabel("attack"), shoot = scheme_ == Scheme::Mouse ? "Right click" : bindLabel("shoot");
@@ -322,7 +343,7 @@ void App::drawStatus(double right, double top) {
             rows.push_back(r);
         }
     }
-    if (active.size() > 3) rows.push_back({Row::Hint, "+" + std::to_string(active.size() - 3) + " more · " + bindLabel("quests") + " quest log", "", pal::ltMuted});
+    if (active.size() > 3) rows.push_back({Row::Hint, "+" + std::to_string(active.size() - 3) + " more · " + (touchMode() ? std::string("Quests") : bindLabel("quests") + " quest log"), "", pal::ltMuted});
     if (active.empty()) rows.push_back({Row::Hint, "No quests. Talk to the townsfolk.", "", pal::ltMuted});
 
     double h = 58;

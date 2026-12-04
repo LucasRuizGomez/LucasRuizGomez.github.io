@@ -336,21 +336,34 @@ void App::drawInventory() {
     // ── footer ──
     const double fy = Y + H - 44;
     double fx = X + 24;
-    fx += keycap("Enter", fx, fy - 11, 22) + 6;
-    text("Use / equip", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
-    fx += 84;
-    fx += keycap("X", fx, fy - 11, 22) + 6;
-    text("Drop (Shift: all)", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
-    fx += 118;
-    fx += keycap(bindLabel("skills"), fx, fy - 11, 22) + 6;
-    const int pts = sim.skillPoints();
-    text(pts > 0 ? "Skill tree (" + std::to_string(pts) + " points)" : "Skill tree", fx, fy, pts > 0 ? pal::gold : pal::muted, 13, pts > 0 ? 1 : 0, Align::Left, Baseline::Middle);
-    fx += textW("Skill tree (00 points)", 13, 1) + 14;
-    fx += keycap(bindLabel("craft"), fx, fy - 11, 22) + 6;
-    text("Crafting", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
-    fx += 66;
-    fx += keycap(bindLabel("bag"), fx, fy - 11, 22) + 6;
-    text("Close", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+    if (touchMode()) {   // no keys: the other screens are buttons here
+        const int pts = sim.skillPoints();
+        const std::string skillsLabel = pts > 0 ? "Skill tree (" + std::to_string(pts) + ")" : "Skill tree";
+        const double w1 = textW(skillsLabel, 13, 1) + 28, w2 = textW("Crafting", 13, 1) + 28;
+        button(fx, fy - 15, w1, 30, skillsLabel, pts > 0, 13);
+        hit(fx, fy - 15, w1, 30, [this] { setMode(Mode::Skills); });
+        fx += w1 + 10;
+        button(fx, fy - 15, w2, 30, "Crafting", false, 13);
+        hit(fx, fy - 15, w2, 30, [this] { setMode(Mode::Craft); });
+        fx += w2 + 16;
+        text("Tap an item, tap it again to use or equip", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+    } else {
+        fx += keycap("Enter", fx, fy - 11, 22) + 6;
+        text("Use / equip", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+        fx += 84;
+        fx += keycap("X", fx, fy - 11, 22) + 6;
+        text("Drop (Shift: all)", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+        fx += 118;
+        fx += keycap(bindLabel("skills"), fx, fy - 11, 22) + 6;
+        const int pts = sim.skillPoints();
+        text(pts > 0 ? "Skill tree (" + std::to_string(pts) + " points)" : "Skill tree", fx, fy, pts > 0 ? pal::gold : pal::muted, 13, pts > 0 ? 1 : 0, Align::Left, Baseline::Middle);
+        fx += textW("Skill tree (00 points)", 13, 1) + 14;
+        fx += keycap(bindLabel("craft"), fx, fy - 11, 22) + 6;
+        text("Crafting", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+        fx += 66;
+        fx += keycap(bindLabel("bag"), fx, fy - 11, 22) + 6;
+        text("Close", fx, fy, pal::muted, 13, 0, Align::Left, Baseline::Middle);
+    }
     text("Drag gear onto the hero to wear it. Drag anything out of this window to throw it on the ground.", X + 24, Y + H - 16, pal::faint, 12);
     closeButton(X + W - 40, Y + 14);
 
@@ -487,11 +500,14 @@ void App::drawSkills() {
         text("Rank " + std::to_string(rank) + " of " + std::to_string(s.maxRank), X + 40 + textW(s.name, 18, 1) + 14, dy + 26, pal::muted, 13, 1);
         text(s.desc + (s.maxRank > 1 ? " (per rank)" : ""), X + 40, dy + 50, pal::text, 14);
         if (why.empty()) {
-            const double kw = keycap("Enter", X + 40, dy + dh - 30, 20);
-            text("Learn" + std::string(rank ? " the next rank" : "") + " for 1 point (or click it again)", X + 48 + kw, dy + dh - 19, pal::ok, 13, 1, Align::Left, Baseline::Middle);
+            if (touchMode()) text("Tap it again to learn" + std::string(rank ? " the next rank" : "") + " for 1 point", X + 40, dy + dh - 19, pal::ok, 13, 1, Align::Left, Baseline::Middle);
+            else {
+                const double kw = keycap("Enter", X + 40, dy + dh - 30, 20);
+                text("Learn" + std::string(rank ? " the next rank" : "") + " for 1 point (or click it again)", X + 48 + kw, dy + dh - 19, pal::ok, 13, 1, Align::Left, Baseline::Middle);
+            }
         } else text(why, X + 40, dy + dh - 16, rank >= s.maxRank ? pal::ok : pal::bad, 13, 1);
     }
-    text("Arrows choose · Enter learn · " + bindLabel("bag") + " bag · " + bindLabel("skills") + " or Esc close", X + W / 2, Y + H - 16, pal::muted, 12, 0, Align::Center);
+    text(touchMode() ? "Tap a skill to read it, tap it again to learn it" : "Arrows choose · Enter learn · " + bindLabel("bag") + " bag · " + bindLabel("skills") + " or Esc close", X + W / 2, Y + H - 16, pal::muted, 12, 0, Align::Center);
 }
 
 }   // namespace hc

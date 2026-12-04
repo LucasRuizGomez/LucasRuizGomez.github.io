@@ -1,6 +1,7 @@
-// Keyboard, mouse and gamepad state, refreshed once per frame from SDL events.
+// Keyboard, mouse, gamepad and touch state, refreshed once per frame from SDL events.
 // Key names follow the web's KeyboardEvent.code ("KeyW", "Space", "ShiftLeft") so bindings read the same everywhere.
 #pragma once
+#include <cstdint>
 #include <map>
 #include <set>
 #include <string>
@@ -16,7 +17,19 @@ struct KeyPress {
 struct MouseClick {
     int button = 0;   // 0 left, 2 right
     double x = 0, y = 0;
+    bool touch = false;   // made by a finger in a menu, not a real mouse
 };
+
+// A finger on a touch screen, in device pixels. x0/y0 is where it came down.
+struct Finger {
+    int64_t id = 0;
+    double x = 0, y = 0, x0 = 0, y0 = 0;
+};
+
+// How a lone finger acts while a menu is open. In play the app reads the fingers itself.
+//   Drag:   it is a mouse button held down (press on touch, drag, release): the bag's drag and drop
+//   Scroll: a tap is a click where it lifts; a swipe up or down scrolls (wheel steps) instead
+enum class FingerMode { Off, Drag, Scroll };
 
 class Input {
   public:
@@ -35,6 +48,16 @@ class Input {
     double mouseX = 0, mouseY = 0;
     bool mouseLeft = false, mouseRight = false, mouseUsed = false;
     bool padConnected = false;
+
+    // ── touch ──
+    std::vector<Finger> fingers;                  // on the screen now
+    std::vector<Finger> fingerDowns, fingerUps;   // came down / lifted this frame
+    bool touched = false;                         // any finger event this frame
+    // Set by the app before poll():
+    FingerMode fingerMode = FingerMode::Off;
+    double viewW = 1, viewH = 1;                  // canvas size in device pixels (SDL gives finger positions as 0..1)
+    double fingerSlop = 24;                       // device pixels a tap may wander
+    double scrollStep = 80;                       // device pixels of swipe per list step
     double padLX = 0, padLY = 0, padRX = 0, padRY = 0;   // sticks after dead zone; the d-pad overrides the left stick
     std::set<std::string> padHeld;
 
@@ -44,6 +67,10 @@ class Input {
 
   private:
     void* pad_ = nullptr;
+    int64_t mouseFinger_ = -1;   // the finger standing in for the mouse in a menu
+    bool fingerSwiped_ = false;
+    double scrollAcc_ = 0, scrollLastY_ = 0;
+    void fingerEvent(int type, int64_t id, double nx, double ny);
     std::set<std::string> padPrev_;
 };
 

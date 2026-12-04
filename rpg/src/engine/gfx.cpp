@@ -30,6 +30,7 @@ bool Gfx::init(const std::string& title, int w, int h, bool headless) {
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
 #ifdef __EMSCRIPTEN__
     SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#canvas");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");   // fingers arrive as finger events only; Input turns them into clicks in menus
 #endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS) != 0) {
         logWarn("SDL_Init failed: %s", SDL_GetError());
@@ -68,6 +69,7 @@ bool Gfx::syncSize() {
     double cw = 0, ch = 0;
     emscripten_get_element_css_size("#canvas", &cw, &ch);
     const double dpr = std::min(emscripten_get_device_pixel_ratio(), 2.0);
+    ratio_ = dpr;
     w = std::max(320, static_cast<int>(cw * dpr));
     h = std::max(240, static_cast<int>(ch * dpr));
     if (w != dw_ || h != dh_) {

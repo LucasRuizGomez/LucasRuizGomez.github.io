@@ -468,7 +468,7 @@ void App::drawQuests() {
             hit(bx, by, 132, 30, [this] { questKeyAbandon(); });
         }
     }
-    text("Up / Down choose · X abandon · " + bindLabel("map") + " world map · " + bindLabel("quests") + " or Esc close", X + W / 2, Y + H - 18, pal::muted, 12, 0, Align::Center);
+    text(touchMode() ? "Tap a quest to read it" : "Up / Down choose · X abandon · " + bindLabel("map") + " world map · " + bindLabel("quests") + " or Esc close", X + W / 2, Y + H - 18, pal::muted, 12, 0, Align::Center);
 }
 
 void App::questKeyAbandon() {

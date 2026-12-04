@@ -57,6 +57,7 @@ bool App::init(int argc, char** argv) {
     readSlots();
     resize();
     applySettings();
+    if (platform::touchScreen()) scheme_ = Scheme::Touch;
     lastCounter_ = SDL_GetPerformanceCounter();
     runDebugSwitches();
     return true;
@@ -256,10 +257,13 @@ std::string App::btnLabel(const std::string& action) const {
         auto it = PAD.find(action);
         return it == PAD.end() ? "" : it->second;
     }
+    if (scheme_ == Scheme::Touch) return action == "interact" ? "Tap" : "";
     if (scheme_ == Scheme::Mouse && action == "attack") return "LMB";
     if (scheme_ == Scheme::Mouse && action == "shoot") return "RMB";
     return bindLabel(action);
 }
+
+std::string App::keyOr(const std::string& action, const std::string& touchWord) const { return scheme_ == Scheme::Touch ? touchWord : bindLabel(action); }
 
 // Movement, Enter and Escape stay fixed so the game can never become unplayable
 void App::rebindTo(const std::string& code) {
@@ -557,7 +561,19 @@ void App::handleClick(const MouseClick& c) {
         return;
     }
     if (!rebind_.empty()) return;
-    if (const Hit* h = hitAt(c.x / ui_, c.y / ui_); h && h->click) {
+    const Hit* h = hitAt(c.x / ui_, c.y / ui_);
+    if (!h && c.touch) {   // a fingertip is wide: take the nearest thing within a few pixels
+        double best = css(10);
+        for (const Hit& cand : hits_) {
+            const double dx = std::max({cand.x - c.x / ui_, 0.0, c.x / ui_ - (cand.x + cand.w)});
+            const double dy = std::max({cand.y - c.y / ui_, 0.0, c.y / ui_ - (cand.y + cand.h)});
+            if (cand.click && std::hypot(dx, dy) < best) {
+                best = std::hypot(dx, dy);
+                h = &cand;
+            }
+        }
+    }
+    if (h && h->click) {
         const auto click = h->click;   // copy: the handler may rebuild the hit list
         click();
         return;
@@ -567,9 +583,18 @@ void App::handleClick(const MouseClick& c) {
 }
 
 void App::handleInput() {
+    Sim& sim = *sim_;
+    // A lone finger works the menus like a mouse: drag and drop in the bag and the skill tree, tap and swipe elsewhere.
+    // In play (and before a game starts the title is a menu too) the fingers are read by touchInput().
+    in_.viewW = g_.width();
+    in_.viewH = g_.height();
+    in_.fingerSlop = 10 * g_.pixelRatio();
+    in_.scrollStep = 40 * g_.pixelRatio();
+    in_.fingerMode = sim.mode == Mode::Play ? FingerMode::Off : (sim.mode == Mode::Inv || sim.mode == Mode::Skills) ? FingerMode::Drag : FingerMode::Scroll;
     in_.poll();
     if (in_.quit) running = false;
-    Sim& sim = *sim_;
+    if (in_.touched) scheme_ = Scheme::Touch;
+    else if (scheme_ == Scheme::Touch && !in_.presses.empty()) scheme_ = Scheme::Keys;   // a keyboard plugged into a tablet
     for (const auto& k : in_.presses) {
         if (!rebind_.empty()) {
             if (!k.repeat) rebindTo(k.code);
@@ -592,6 +617,7 @@ void App::handleInput() {
         else if (rebind_.empty())
             if (const Hit* h = hitAt(in_.mouseX / ui_, in_.mouseY / ui_); h && h->hover) h->hover();
     }
+    if (scheme_ == Scheme::Touch) touchInput();
     for (const auto& c : in_.clicks) handleClick(c);
     for (const auto& r : in_.releases)
         if (sim.mode == Mode::Inv && !sim.fade) invRelease(r.x / ui_, r.y / ui_);
@@ -616,9 +642,13 @@ SimInput App::buildSimInput() {
         si.moveX = in_.padLX;
         si.moveY = in_.padLY;
     }
+    if (si.moveX == 0 && si.moveY == 0 && scheme_ == Scheme::Touch) {
+        si.moveX = touchMoveX_;
+        si.moveY = touchMoveY_;
+    }
     const bool mouseMode = scheme_ == Scheme::Mouse;
-    si.holdAttack = (mouseMode && in_.mouseLeft) || held("attack");
-    si.holdShoot = (mouseMode && in_.mouseRight) || held("shoot");
+    si.holdAttack = (mouseMode && in_.mouseLeft) || held("attack") || touchAttack_;
+    si.holdShoot = (mouseMode && in_.mouseRight) || held("shoot") || touchShoot_;
     si.mouseHeld = mouseMode && (in_.mouseLeft || in_.mouseRight);
     si.aimX = (in_.mouseX + world_->offX) / zoom_ - sim_->P.x;
     si.aimY = (in_.mouseY + world_->offY) / zoom_ - (sim_->P.y - 6);
@@ -774,6 +804,7 @@ void App::render() {
         case Mode::Title: drawTitle(); break;
         default:
             drawHud();
+            drawTouch();
             if (sim.mode == Mode::Inv) drawInventory();
             if (sim.mode == Mode::Craft) drawCrafting();
             if (sim.mode == Mode::Skills) drawSkills();
