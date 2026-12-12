@@ -144,6 +144,10 @@
       color-mix(in srgb, var(--plate) 18%, transparent)
     );
   }
+  /* No photograph, so nothing to protect the type from: no scrim. */
+  .plate--flat::after {
+    content: none;
+  }
   .plate > :not(img, picture) {
     position: relative;
     z-index: 1;
@@ -603,15 +607,21 @@
     inset-inline: 14%;
     inset-block-start: 22%;
     aspect-ratio: 16 / 10;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.5);
     transform-origin: 50% 160%;
     transform: translate(calc(var(--d) * 4px), calc(var(--d) * -6px)) rotate(calc(var(--d) * 2.5deg));
-    transition: transform 550ms cubic-bezier(0.25, 1.2, 0.4, 1), box-shadow 300ms ease;
+    transition: transform 550ms cubic-bezier(0.25, 1.2, 0.4, 1);
     transition-delay: calc(var(--i) * 25ms);
     text-decoration: none;
     color: inherit;
+  }
+  /* The face lifts on hover; the card it sits in stays put, so the pointer never loses it
+     (moving the card itself made it jump out from under the cursor and back, a shake). */
+  .stack-face {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.5);
+    transition: transform 400ms cubic-bezier(0.25, 1.2, 0.4, 1), box-shadow 300ms ease;
   }
   .stack-card img {
     display: block;
@@ -642,9 +652,10 @@
     opacity: 1;
   }
   .stack .stack-card:hover {
-    z-index: 10;
-    transform: translate(calc(var(--d) * 9%), -16%) rotate(calc(var(--d) * 5deg)) scale(1.06);
+    z-index: 10 !important;
+  }
+  .stack .stack-card:hover .stack-face {
+    transform: translateY(-12%) scale(1.05);
     box-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.6);
-    transition-delay: 0ms;
   }
 }

@@ -1,7 +1,7 @@
 ---
-// The cover. One photograph carries the top of the page: the name and the pitch on the left,
-// the ship LUKEDA on the right with the projects as its cargo, the sea running along the foot.
-// Then what Lucas is doing now, the manifest, competitions, about, and research. The motions
+// The cover, a clean dark plate: the name and the pitch on the left, the ship LUKEDA on the
+// right with the projects as its cargo, the sea running along the foot.
+// Then about, what Lucas is doing now, the manifest, competitions, and research. The motions
 // (reveals, counters, the word swap, the card stack) are wired in src/scripts/motion.ts.
 import Base from '../layouts/Base.astro';
 import Plate from '../components/Plate.astro';
@@ -12,7 +12,6 @@ import Sea from '../components/Sea.astro';
 import LinkRow from '../components/LinkRow.astro';
 import DownloadIcon from '../components/DownloadIcon.astro';
 import { Image } from 'astro:assets';
-import coverImage from '../assets/the-cranes-at-kieldrecht.avif';
 import researchImage from '../assets/a-ship-that-unloads-itself.avif';
 import { links, site } from '../config';
 import { competitions, interests, otherProjects, projects } from '../data/profile';
@@ -57,9 +56,6 @@ const buttonGhost =
 <Base nameplate={false} description={site.description}>
   <Plate
     class="hero overflow-hidden px-4 pt-8 sm:pt-12"
-    image={coverImage}
-    alt="Ship-to-shore container cranes on a river bank at dusk, screened with a halftone dot pattern"
-    priority
   >
     <div class="max-w-wide mx-auto w-full">
       <div class="max-w-[32rem]">
@@ -93,6 +89,42 @@ const buttonGhost =
   </Plate>
 
   <div class="max-w-wide mx-auto px-4">
+    <section id="about" class="mt-14 sm:mt-20" aria-labelledby="about-heading">
+      <SectionHead id="about-heading" title="About" />
+      <dl data-reveal class="reveal-rows mt-7 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
+        {stats.map((s, i) => (
+          <div class="border-foreground flex flex-col-reverse border-t-2 pt-3">
+            <dt class="text-muted mt-1 font-mono text-[0.6875rem] uppercase">{s.label}</dt>
+            <dd class="font-ui text-[clamp(2.25rem,5vw,3.25rem)] leading-none font-black tracking-[-0.04em]">
+              <span class="num" data-count={s.value} style={`--i:${i}`}>{s.value}</span>{s.suffix && <span class="text-primary">{s.suffix}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div class="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,var(--content-width))_1fr]">
+        <div class="article-body">
+          <p>
+            I grew up near the Strait of Gibraltar and live in Madrid. Most of my projects started
+            because I needed them: a way to hear a mix on my phone, flashcards for the German exam,
+            a tracker for my own investments. I keep each one small, test it, and publish it free.
+          </p>
+          <p>
+            The other half of my time goes to energy: IT architecture for a major energy company at
+            Capgemini Invent, and since October 2026 <a href={links.research}>Grau Pedreira</a>,
+            covering oil, gas and LNG in North Africa and the Gulf of Guinea for Spanish investors.
+          </p>
+        </div>
+        <dl data-reveal class="reveal-rows self-start">
+          {facts.map((f) => (
+            <div class="border-border grid grid-cols-[6.5rem_1fr] gap-x-4 border-b py-3 first:border-t">
+              <dt class="pt-0.5 font-mono text-xs font-semibold uppercase">{f.label}</dt>
+              <dd class="font-ui text-sm leading-relaxed">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
     <section class="mt-14 sm:mt-20" aria-labelledby="now-heading">
       <SectionHead id="now-heading" title="Now">
         <span class="shimmer font-mono text-xs">Updated November 2026</span>
@@ -132,7 +164,7 @@ const buttonGhost =
         ))}
       </ol>
       <h3 class="kicker reveal-wipe mt-10" data-reveal>Other projects</h3>
-      <div class="mt-2 grid items-center gap-x-12 lg:grid-cols-[1fr_22rem]">
+      <div class="mt-2 grid items-center gap-x-20 lg:grid-cols-[1fr_21rem]">
         <ol data-reveal class="reveal-rows" start={projects.length + 1}>
           {otherProjects.map((p, i) => (
             <li class="border-border grid gap-x-8 gap-y-1 border-b py-4 md:grid-cols-[8rem_1fr_auto]">
@@ -151,18 +183,20 @@ const buttonGhost =
         </ol>
         {/* The same five, as a deck of screenshots that fans out under the pointer. A mouse
             shortcut only: the list beside it carries the links for everyone else. */}
-        <div class="stack max-lg:hidden" data-tilt="5" aria-hidden="true" style={`--n:${otherProjects.length}`}>
+        <div class="stack max-lg:hidden" aria-hidden="true" style={`--n:${otherProjects.length}`}>
           {otherProjects.map((p, i) => {
             const d = i - (otherProjects.length - 1) / 2;
             return (
               <a
-                class="stack-card skel"
+                class="stack-card"
                 href={p.links[0]?.href}
                 tabindex="-1"
                 style={`--i:${i};--ad:${Math.abs(d)};z-index:${otherProjects.length - i}`}
               >
-                <Image src={p.image} alt="" widths={[320, 480]} sizes="18rem" format="avif" loading="lazy" />
-                <span class="stack-label">{p.name}</span>
+                <span class="stack-face skel">
+                  <Image src={p.image} alt="" widths={[320, 480]} sizes="18rem" format="avif" loading="lazy" />
+                  <span class="stack-label">{p.name}</span>
+                </span>
               </a>
             );
           })}
@@ -185,41 +219,6 @@ const buttonGhost =
       </ul>
     </section>
 
-    <section id="about" class="mt-14 sm:mt-20" aria-labelledby="about-heading">
-      <SectionHead id="about-heading" title="About" />
-      <dl data-reveal class="reveal-rows mt-7 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-        {stats.map((s, i) => (
-          <div class="border-foreground flex flex-col-reverse border-t-2 pt-3">
-            <dt class="text-muted mt-1 font-mono text-[0.6875rem] uppercase">{s.label}</dt>
-            <dd class="font-ui text-[clamp(2.25rem,5vw,3.25rem)] leading-none font-black tracking-[-0.04em]">
-              <span class="num" data-count={s.value} style={`--i:${i}`}>{s.value}</span>{s.suffix && <span class="text-primary">{s.suffix}</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <div class="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,var(--content-width))_1fr]">
-        <div class="article-body">
-          <p>
-            I grew up near the Strait of Gibraltar and live in Madrid. Most of my projects started
-            because I needed them: a way to hear a mix on my phone, flashcards for the German exam,
-            a tracker for my own investments. I keep each one small, test it, and publish it free.
-          </p>
-          <p>
-            The other half of my time goes to energy: IT architecture for a major energy company at
-            Capgemini Invent, and since October 2026 <a href={links.research}>Grau Pedreira</a>,
-            covering oil, gas and LNG in North Africa and the Gulf of Guinea for Spanish investors.
-          </p>
-        </div>
-        <dl data-reveal class="reveal-rows self-start">
-          {facts.map((f) => (
-            <div class="border-border grid grid-cols-[6.5rem_1fr] gap-x-4 border-b py-3 first:border-t">
-              <dt class="pt-0.5 font-mono text-xs font-semibold uppercase">{f.label}</dt>
-              <dd class="font-ui text-sm leading-relaxed">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
   </div>
 
   <section class="mt-16 sm:mt-24" aria-labelledby="research-heading">

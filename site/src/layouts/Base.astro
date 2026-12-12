@@ -34,13 +34,15 @@ const themeCredit = 'https://ondelva.com/themes/halftone';
     <Font cssVariable="--font-mono" />
     <SEO {...seoProps} />
     <script is:inline>
-      // Before first paint, or the page flashes the system theme. The js class arms the reveals.
+      // Before first paint, or the page flashes the wrong theme. Light unless the visitor picked
+      // another. The js class arms the reveals.
       document.documentElement.classList.add('js');
+      let saved = 'light';
       try {
-        const saved = localStorage.getItem('theme');
-        if (saved === 'light' || saved === 'dark')
-          document.documentElement.setAttribute('data-theme', saved);
+        saved = localStorage.getItem('theme') ?? 'light';
       } catch {}
+      if (saved === 'light' || saved === 'dark')
+        document.documentElement.setAttribute('data-theme', saved);
     </script>
   </head>
   <body class="bg-background text-foreground flex min-h-screen flex-col">

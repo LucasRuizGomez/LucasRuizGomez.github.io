@@ -1,6 +1,7 @@
 ---
-// Light/dark switch. The value lands on <html data-theme>, which flips
-// color-scheme so every light-dark() token switches with it. No class variant.
+// Light/dark switch, light by default (the inline script in Base.astro applies it before
+// paint). The value lands on <html data-theme>, which flips color-scheme so every light-dark()
+// token switches with it. No class variant.
 // The icon for the current choice turns in over the last one (the "Icon swap" block in global.css).
 import { Icon } from 'astro-icon/components';
 ---
@@ -12,11 +13,11 @@ import { Icon } from 'astro-icon/components';
   class="font-ui hover:text-primary inline-flex items-center gap-1.5 text-sm"
 >
   <span class="icon-swap" aria-hidden="true">
-    <Icon name="lucide:monitor" data-theme-icon="system" class="is-on" />
-    <Icon name="lucide:sun" data-theme-icon="light" />
+    <Icon name="lucide:monitor" data-theme-icon="system" />
+    <Icon name="lucide:sun" data-theme-icon="light" class="is-on" />
     <Icon name="lucide:moon" data-theme-icon="dark" />
   </span>
-  <span data-theme-label>System</span>
+  <span data-theme-label>Light</span>
 </button>
 
 <script>
@@ -25,13 +26,13 @@ import { Icon } from 'astro-icon/components';
   const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
   const label = button?.querySelector('[data-theme-label]');
   const icons = button?.querySelectorAll<SVGElement>('[data-theme-icon]') ?? [];
-  const order = ['system', 'light', 'dark'] as const;
+  const order = ['light', 'dark', 'system'] as const;
 
   const read = () => {
     try {
-      return localStorage.getItem(KEY) ?? 'system';
+      return localStorage.getItem(KEY) ?? 'light';
     } catch {
-      return 'system';
+      return 'light';
     }
   };
 
