@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, Sequence, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FloorShadow } from '../components/Background';
 import { BrowserWindow } from '../components/BrowserWindow';
 import { Footage } from '../components/Footage';
@@ -8,6 +8,7 @@ import { TextLine } from '../components/TextLine';
 import { screenH, useLayout } from '../layout';
 import { C, SANS } from '../theme';
 import { URL_TEXT } from './Scene3Intro';
+import phoneTouches from '../phoneTouches.json';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -15,9 +16,38 @@ const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 const FLIGHT_1 = [34, 60] as const;
 const FLIGHT_2 = [66, 92] as const;
 
+// The phone plays the real touch build (capture/record.mjs "phone": 844x390 CSS, held sideways). Its clip starts
+// PHONE_FROM seconds in at scene frame PHONE_AT, just before the link lands, and ends before the hero walks indoors.
+const PHONE_AT = 88;
+const PHONE_FROM = 1.1;
+type Touch = { t: number; id: number; x?: number; y?: number; up?: boolean };
+
+/** Fingertips over the phone's screen, from the touches logged while the clip was recorded. */
+const Fingertips: React.FC<{ w: number; h: number }> = ({ w, h }) => {
+  const frame = useCurrentFrame();   // within the phone's Sequence
+  const now = (PHONE_FROM + frame / 30) * 1000;
+  const last = new Map<number, Touch>();
+  for (const t of phoneTouches.touches as Touch[]) if (t.t <= now) last.set(t.id, t);
+  const r = h * 0.11;
+  return (
+    <>
+      {[...last.values()].filter((t) => !t.up).map((t) => (
+        <div
+          key={t.id}
+          style={{
+            position: 'absolute', left: (t.x ?? 0) * w - r, top: (t.y ?? 0) * h - r, width: r * 2, height: r * 2, borderRadius: '50%',
+            background: 'rgba(255,255,255,0.32)', border: `${Math.max(1.5, r * 0.08)}px solid rgba(255,255,255,0.75)`,
+            boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
+          }}
+        />
+      ))}
+    </>
+  );
+};
+
 /**
- * 35-40 s. The screen pulls back and becomes a desktop; a laptop and a friend's phone
- * appear around it. A "link" chip flies from the desktop to each, and they light up
+ * 35-40 s. The screen pulls back and becomes a desktop; a laptop and a friend's phone (held sideways,
+ * playing the real touch controls) appear around it. A "link" chip flies from the desktop to each, and they light up
  * with the game. Text: "Send a link. ..." (the game is single-player, so the default
  * line does not promise playing together).
  */
@@ -48,10 +78,14 @@ export const Scene6Share: React.FC<{ line?: string }> = ({ line = 'Send a *link.
   const lapH = (lapW * 10) / 16;
   const lapX = sq ? 160 : 350;
   const lapY = sq ? 560 : 560;
-  const phW = sq ? 140 : 205;
-  const phH = phW * 2.05;
-  const phX = sq ? L.W - 140 : L.W - 370;
-  const phY = sq ? 545 : 545;
+  // the phone, held sideways the way the game asks for: a screen the clip's own shape in a thin bezel
+  const phW = sq ? 300 : 480;
+  const bezelSide = phW * 0.045, bezelTop = phW * 0.03;
+  const scrW = phW - bezelSide * 2;
+  const scrH = scrW * (phoneTouches.h / phoneTouches.w);
+  const phH = scrH + bezelTop * 2;
+  const phX = sq ? L.W - 168 : L.W - 320;
+  const phY = sq ? 545 : 535;
   const lit1 = interpolate(frame, [FLIGHT_1[1] - 2, FLIGHT_1[1] + 8], [0, 1], clamp);
   const lit2 = interpolate(frame, [FLIGHT_2[1] - 2, FLIGHT_2[1] + 8], [0, 1], clamp);
 
@@ -106,20 +140,28 @@ export const Scene6Share: React.FC<{ line?: string }> = ({ line = 'Send a *link.
       <div style={{ position: 'absolute', left: lapX - lapW / 2, top: lapY - lapH / 2, width: lapW, height: lapH, transform: `translateY(${(1 - laptopIn) * 60}px) scale(${0.85 + 0.15 * laptopIn})`, opacity: laptopIn }}>
         <div style={{ position: 'absolute', inset: 0, borderRadius: 14, background: '#FAFAFA', border: `1px solid ${C.bezel}`, boxShadow: '0 30px 50px -20px rgba(0,0,0,0.25)', padding: 10 }}>
           <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 6, overflow: 'hidden', background: '#EDEDF0' }}>
-            <div style={{ position: 'absolute', inset: 0, opacity: lit1 }}><Footage name="mount" from={2.0} /></div>
+            <div style={{ position: 'absolute', inset: 0, opacity: lit1 }}>
+              {/* the boar ride from the moment it starts, done before it reaches the stone gate */}
+              <Sequence from={56} layout="none"><Footage name="mount" from={1.4} /></Sequence>
+            </div>
           </div>
         </div>
         <div style={{ position: 'absolute', left: -lapW * 0.08, width: lapW * 1.16, top: lapH - 1, height: lapW * 0.045, borderRadius: '0 0 14px 14px', background: 'linear-gradient(#EFEFF2, #DADADE)' }} />
       </div>
       {caption('Laptop', lapX, lapY + lapH / 2 + 46, laptopIn)}
 
-      {/* friend's phone */}
-      <div style={{ position: 'absolute', left: phX - phW / 2, top: phY - phH / 2, width: phW, height: phH, borderRadius: phW * 0.16, background: '#FAFAFA', border: `1px solid ${C.bezel}`, boxShadow: '0 30px 50px -20px rgba(0,0,0,0.25)', padding: phW * 0.05, transform: `translateY(${(1 - phoneIn) * 60}px) scale(${0.85 + 0.15 * phoneIn})`, opacity: phoneIn }}>
-        <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: phW * 0.12, overflow: 'hidden', background: '#EDEDF0' }}>
-          <div style={{ position: 'absolute', inset: 0, opacity: lit2 }}><Footage name="town" from={1.0} style={{ width: phH * 1.78, left: -(phH * 1.78 - phW * 0.9) / 2 }} /></div>
+      {/* friend's phone, sideways */}
+      <div style={{ position: 'absolute', left: phX - phW / 2, top: phY - phH / 2, width: phW, height: phH, borderRadius: phH * 0.2, background: '#FAFAFA', border: `1px solid ${C.bezel}`, boxShadow: '0 30px 50px -20px rgba(0,0,0,0.25)', padding: `${bezelTop}px ${bezelSide}px`, boxSizing: 'border-box', transform: `translateY(${(1 - phoneIn) * 60}px) scale(${0.85 + 0.15 * phoneIn})`, opacity: phoneIn }}>
+        <div style={{ position: 'relative', width: scrW, height: scrH, borderRadius: phH * 0.12, overflow: 'hidden', background: '#EDEDF0' }}>
+          <div style={{ position: 'absolute', inset: 0, opacity: lit2 }}>
+            <Sequence from={PHONE_AT} layout="none">
+              <Footage name="phone" from={PHONE_FROM} />
+              <Fingertips w={scrW} h={scrH} />
+            </Sequence>
+          </div>
         </div>
       </div>
-      {caption('A friend’s phone', phX, phY + phH / 2 + 22, phoneIn)}
+      {caption('A friend’s phone', phX, phY + phH / 2 + 30, phoneIn)}
 
       {f1.visible && <Chip px={f1.px} py={f1.py} s={f1.s} />}
       {f2.visible && <Chip px={f2.px} py={f2.py} s={f2.s} />}

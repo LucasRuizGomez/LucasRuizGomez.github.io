@@ -26,22 +26,25 @@ type Beat = { label: string; sub: string; shots: Shot[] };
 export const BEATS: Beat[] = [
   { label: 'Towns', sub: '39 buildings to walk into', shots: [
     { name: 'town', from: 0.3, frames: 60 },
-    { name: 'town', from: 6.3, frames: 60 },
+    // up to the inn's door and inside, on toward the innkeeper
+    { name: 'town_door', from: 0.2, frames: 60 },
   ] },
   { label: 'Dungeons', sub: 'Twelve, each with a boss', shots: [
-    { name: 'dungeon_enter', from: 0.8, frames: 75 },
-    { name: 'combat', from: 0.3, frames: 60, zoom: [[0, 1.12], [60, 1.25]], focus: [940, 470] },
+    // into the cave mouth, the fade, The Old Cellar, off into the first room
+    { name: 'dungeon_enter', from: 0.3, frames: 75 },
+    // the fight in the middle of the room: swings, a roll aside, crossbow bolts
+    { name: 'combat', from: 2.3, frames: 60, zoom: [[0, 1.12], [60, 1.25]], focus: [1350, 480] },
   ] },
   { label: 'Quests', sub: '57 of them', shots: [
     { name: 'quests', from: 0.5, frames: 75, zoom: [[0, 1.0], [75, 1.22]], focus: [1180, 470] },
   ] },
   { label: 'Mounts', sub: 'Ride a boar. Fly a roc.', shots: [
-    { name: 'mount', from: 1.5, frames: 60 },
+    { name: 'mount', from: 1.6, frames: 60 },
     { name: 'fly', from: 4.5, frames: 60 },
   ] },
   { label: 'Loot', sub: 'Legendary gear drops', shots: [
-    // pickups land at 2.4 s (+1 Bandage), 2.6 s (+4 Gold), 4.3 s (+1 Living Bark), 4.4 s (+2 Wood)
-    { name: 'combat', from: 2.1, frames: 75, zoom: [[0, 1.0], [9, 1.0], [20, 1.55], [64, 1.6], [74, 1.8]], focus: [960, 800] },
+    // the last of the pack falls at 5.3-5.5 s; pickups land at 5.63 s (+2 Gold), 5.83 s (+1 Living Bark), 5.97 s (+2 Wood)
+    { name: 'combat', from: 4.6, frames: 75, zoom: [[0, 1.0], [24, 1.0], [34, 1.3], [64, 1.35], [74, 1.45]], focus: [1150, 700] },
     // the game's own legendary item banner
     { name: 'legendary', from: 0.0, frames: 75, zoom: [[0, 1.0], [3, 1.0], [16, 2.1], [62, 2.2], [75, 2.0]], focus: [952, 95] },
   ] },
@@ -52,7 +55,7 @@ export const MONTAGE_FRAMES = beatStarts[beatStarts.length - 1]; // 600
 
 // The loot moments, in frames from the start of the montage
 const LOOT_START = beatStarts[4];
-const DINGS = [LOOT_START + 9, LOOT_START + 15, LOOT_START + 66];
+const DINGS = [LOOT_START + 31, LOOT_START + 37, LOOT_START + 41];
 const LEGENDARY = LOOT_START + 75 + 3;
 
 const zoomAt = (shot: Shot, f: number) => {
