@@ -148,6 +148,15 @@
   .plate--flat::after {
     content: none;
   }
+  /* A plate printed on the page's own paper (the home cover): off-white in light mode, the page
+     colour in dark. Everything on it reads the plate tokens, so they map back to the page pairs,
+     which check-contrast already covers. */
+  .plate--paper {
+    --plate: var(--background);
+    --on-plate: var(--foreground);
+    --on-plate-muted: var(--muted);
+    --primary-on-plate: var(--primary);
+  }
   .plate > :not(img, picture) {
     position: relative;
     z-index: 1;
@@ -564,12 +573,14 @@
     to { background-position: 0% 0; }
   }
 
-  /* ── 9. Organic shimmer ── */
+  /* ── 9. Organic shimmer ──
+     The highlights move away from the background: deeper reds on light paper, paler on dark,
+     so the name only ever gains contrast. */
   .organic .line > span,
   .organic-text {
     background:
-      radial-gradient(38% 70% at var(--o1x) var(--o1y), #ffc4c8, transparent 70%),
-      radial-gradient(30% 60% at var(--o2x) var(--o2y), #ff8d94, transparent 70%),
+      radial-gradient(38% 70% at var(--o1x) var(--o1y), light-dark(#6e0613, #ffc4c8), transparent 70%),
+      radial-gradient(30% 60% at var(--o2x) var(--o2y), light-dark(#e2283f, #ff8d94), transparent 70%),
       var(--primary-on-plate);
     -webkit-background-clip: text;
     background-clip: text;
@@ -583,6 +594,14 @@
     30% { --o1x: 55%; --o1y: 75%; --o2x: 40%; --o2y: 15%; }
     65% { --o1x: 90%; --o1y: 35%; --o2x: 10%; --o2y: 60%; }
     100% { --o1x: 30%; --o1y: 90%; --o2x: 70%; --o2y: 25%; }
+  }
+  /* Without light-dark() the gradient above is dropped whole; keep the name solid red then. */
+  @supports not (color: light-dark(#000, #fff)) {
+    .organic .line > span,
+    .organic-text {
+      background: none;
+      color: var(--primary-on-plate);
+    }
   }
   @media (forced-colors: active) {
     .organic .line > span,
