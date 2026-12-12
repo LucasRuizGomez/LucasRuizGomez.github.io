@@ -159,12 +159,12 @@ export const competitions: Award[] = [
   {
     when: '2026',
     title: '1st place, MOEVE Innovation Challenge',
-    note: 'Project LINCE: a model that quantifies worker focus before high-risk tasks, to improve safety at energy parks. Won the preliminary round and the final.',
+    note: 'Project LINCE, a focus check before high-risk work at energy parks. Won the preliminary round and the final.',
   },
   {
     when: 'Nov 2026',
     title: 'Rumbo, HackFinance 2026',
-    note: 'Voice tax copilot for digital nomads, built by a team of six at the Madrid Engineering Week hackathon on the sponsors’ stack: an ElevenLabs voice agent, the Claude API and a mock of MyInvestor’s banking API. I wrote the spec and the front end, and gave the pitch.',
+    note: 'Voice tax copilot for digital nomads, team of six. I wrote the spec and the front end, and gave the pitch.',
   },
   {
     when: '2024',

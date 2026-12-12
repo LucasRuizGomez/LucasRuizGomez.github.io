@@ -4,6 +4,7 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import SectionHead from '../components/SectionHead.astro';
+import DownloadIcon from '../components/DownloadIcon.astro';
 import { links } from '../config';
 import { achievements, cvSkills, education, experience, type Entry } from '../data/profile';
 
@@ -26,12 +27,12 @@ const download =
     <PageHead
       kicker="Curriculum vitae"
       title="Lucas Ruiz Gómez"
-      lede="Dual-degree student in Computer Science and Business Administration at UC3M, graduating January 2028. IT strategy at Capgemini Invent; founder of Grau Pedreira, an oil and gas research firm."
+      lede="Computer Science and Business Administration at UC3M, graduating January 2028. Ex-Capgemini Invent; founder of Grau Pedreira."
       folio="Madrid, Spain · EU citizen"
     />
 
     <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <a class={download} href={links.cv} download>Download CV (PDF) ↓</a>
+      <a class={download} href={links.cv} download data-done>Download CV (PDF) <DownloadIcon /></a>
       <ul class="font-ui flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <li><a class="hover:text-primary underline underline-offset-[0.15em]" href={links.linkedin}>LinkedIn</a></li>
         <li><a class="hover:text-primary underline underline-offset-[0.15em]" href={links.github}>GitHub</a></li>
@@ -42,7 +43,7 @@ const download =
     {sections.map((s) => (
       <section class="mt-14 sm:mt-16" aria-labelledby={s.id}>
         <SectionHead id={s.id} title={s.title} />
-        <ul>
+        <ul data-reveal class="reveal-rows">
           {s.entries.map((e) => (
             <li class={row}>
               <span class={when}>{e.when}</span>
@@ -73,7 +74,7 @@ const download =
 
     <section class="mt-14 sm:mt-16" aria-labelledby="skills">
       <SectionHead id="skills" title="Skills & interests" />
-      <dl>
+      <dl data-reveal class="reveal-rows">
         {cvSkills.map((s) => (
           <div class={row}>
             <dt class={when}>{s.label}</dt>
@@ -84,7 +85,7 @@ const download =
     </section>
 
     <p class="mt-12">
-      <a class={download} href={links.cv} download>Download CV (PDF) ↓</a>
+      <a class={download} href={links.cv} download data-done>Download CV (PDF) <DownloadIcon /></a>
     </p>
   </div>
 </Base>

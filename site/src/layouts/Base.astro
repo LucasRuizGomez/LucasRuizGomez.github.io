@@ -5,6 +5,7 @@ import { Icon } from 'astro-icon/components';
 import '../styles/global.css';
 import SEO from '../components/SEO.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
+import DownloadIcon from '../components/DownloadIcon.astro';
 import { features, links, nav, site } from '../config';
 
 // `nameplate` prints the name in the sticky bar. The home page sets it false: there the name
@@ -33,7 +34,8 @@ const themeCredit = 'https://ondelva.com/themes/halftone';
     <Font cssVariable="--font-mono" />
     <SEO {...seoProps} />
     <script is:inline>
-      // Before first paint, or the page flashes the system theme.
+      // Before first paint, or the page flashes the system theme. The js class arms the reveals.
+      document.documentElement.classList.add('js');
       try {
         const saved = localStorage.getItem('theme');
         if (saved === 'light' || saved === 'dark')
@@ -86,20 +88,17 @@ const themeCredit = 'https://ondelva.com/themes/halftone';
           <p class="font-ui text-primary text-3xl leading-none font-black tracking-[-0.035em]">
             {site.name}
           </p>
-          <p class="text-muted mt-3 text-sm">
-            Madrid, Spain. EU citizen. My contact details are on the CV.
-          </p>
+          <p class="text-muted mt-3 text-sm">Madrid, Spain. Contact details are on the CV.</p>
           <p class="font-ui mt-4 text-sm font-bold uppercase">
-            <a class="hover:text-primary inline-block border-b-2 border-current py-1 no-underline" href={links.cv} download>
-              Download CV (PDF) ↓
+            <a class="hover:text-primary inline-block border-b-2 border-current py-1 no-underline" href={links.cv} download data-done>
+              Download CV <DownloadIcon />
             </a>
           </p>
         </div>
         <nav aria-label="Elsewhere">
           <h2 class="font-mono text-xs font-semibold uppercase">Elsewhere</h2>
           <ul class="font-ui text-muted mt-3 space-y-2 text-sm">
-            <li><a class="hover:text-primary no-underline" href="/resume">CV</a></li>
-            <li><a class="hover:text-primary no-underline" href={links.linkedin}>LinkedIn</a></li>
+            <li><a class="hover:text-primary no-underline" href="/resume">CV page</a></li>
             <li><a class="hover:text-primary no-underline" href={links.research}>Grau Pedreira</a></li>
             <li><a class="hover:text-primary no-underline" href={links.repo}>Source of this site</a></li>
           </ul>
@@ -115,12 +114,12 @@ const themeCredit = 'https://ondelva.com/themes/halftone';
         </ul>
       </div>
       <p class="max-w-wide text-muted mx-auto px-4 pb-10 font-mono text-[0.6875rem]">
-        &copy; {year} {site.name}. Built with Astro on the{' '}
-        <a class="hover:text-foreground underline" href={themeCredit} rel="nofollow">
-          Halftone
-        </a>{' '}
-        theme by ondelva.
+        &copy; {year} {site.name} ·{' '}
+        <a class="hover:text-foreground underline" href={themeCredit} rel="nofollow">Halftone</a> theme by ondelva
       </p>
     </footer>
+    <script>
+      import '../scripts/motion';
+    </script>
   </body>
 </html>

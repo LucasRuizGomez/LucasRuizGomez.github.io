@@ -78,7 +78,7 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
 ---
 
 <div class:list={['vessel-wrap', className]}>
-  <p class="hint"><span class="hint-lamp" aria-hidden="true"></span>Each container is a project · pick one to unload it</p>
+  <p class="hint"><span class="hint-lamp" aria-hidden="true"></span><span class="shimmer hint-text">Pick a container to open a project</span></p>
   <div class="vessel-pos">
     <div class="vessel">
       <svg class="hull-art" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
@@ -224,15 +224,17 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
       </div>
       <div class="cargo-body">
       <div class="cargo-hold">
-        <Image
-          class="cargo-shot"
-          src={b.p.image}
-          alt={b.p.imageAlt}
-          widths={[480, 720, 960]}
-          sizes="(min-width: 768px) 32rem, 92vw"
-          format="avif"
-          loading="lazy"
-        />
+        <div class="skel tilt-glare" data-tilt="6">
+          <Image
+            class="cargo-shot"
+            src={b.p.image}
+            alt={b.p.imageAlt}
+            widths={[480, 720, 960]}
+            sizes="(min-width: 768px) 32rem, 92vw"
+            format="avif"
+            loading="lazy"
+          />
+        </div>
       </div>
       <div class="p-5 sm:p-7">
         <span class="kicker">Contents</span>
@@ -275,15 +277,17 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
         <ul class="others mt-6">
           {others.map((o) => (
             <li class="other">
-              <Image
-                class="other-shot"
-                src={o.image}
-                alt={o.imageAlt}
-                widths={[320, 480]}
-                sizes="(min-width: 640px) 12rem, 92vw"
-                format="avif"
-                loading="lazy"
-              />
+              <div class="skel tilt-glare" data-tilt="8">
+                <Image
+                  class="other-shot"
+                  src={o.image}
+                  alt={o.imageAlt}
+                  widths={[320, 480]}
+                  sizes="(min-width: 640px) 12rem, 92vw"
+                  format="avif"
+                  loading="lazy"
+                />
+              </div>
               <div>
                 <h3 class="font-ui text-lg leading-tight font-bold">{o.name}</h3>
                 <p class="mt-1 text-[0.9375rem] leading-snug">{o.summary}</p>
@@ -447,6 +451,11 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
     font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
+  }
+  /* The hint's own shimmer runs from the plate's muted grey up to white and back. */
+  .hint-text {
+    --shimmer-base: var(--on-plate-muted);
+    --shimmer-hi: var(--on-plate);
   }
   /* A slow status lamp in the funnel-band red. */
   .hint-lamp {
@@ -838,6 +847,7 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
     }
   }
   .other-shot {
+    display: block;
     inline-size: 100%;
     block-size: auto;
     aspect-ratio: 16 / 10;

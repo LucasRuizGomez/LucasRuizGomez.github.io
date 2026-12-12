@@ -7,6 +7,7 @@ interface Props {
   // Absent where the label would only repeat what the page already says above it.
   kicker?: string;
   spot?: boolean; // the label box in the spot colour, for a standing rubric
+  swap?: string[]; // words that take turns at the end of the label (screen readers hear the list)
   title: string;
   deck?: string;
   href?: string; // absent on an article's own hero: the headline is the page
@@ -17,6 +18,7 @@ interface Props {
 const {
   kicker,
   spot = false,
+  swap,
   title,
   deck,
   href,
@@ -27,7 +29,19 @@ const {
 ---
 
 <div class:list={['max-w-[32rem]', className]}>
-  {kicker && <span class:list={['kicker', spot && 'kicker--spot']}>{kicker}</span>}
+  {kicker && (
+    <span class:list={['kicker', spot && 'kicker--spot']}>
+      {kicker}
+      {swap && (
+        <>
+          <span class="sr-only">{swap.join(', ')}</span>
+          <span class="swap" data-swap aria-hidden="true">
+            {swap.map((w, i) => <span class:list={[i === 0 && 'is-on']}>{w}</span>)}
+          </span>
+        </>
+      )}
+    </span>
+  )}
   <Heading
     id={id}
     class:list={[

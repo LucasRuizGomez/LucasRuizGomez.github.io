@@ -340,3 +340,311 @@
     content: '+';
   }
 }
+
+/*
+  Motion. Driven by src/scripts/motion.ts through data attributes. Every hidden starting state
+  sits under html.js, so without the script the page is simply all there. The reduced-motion
+  rule in the base layer collapses the transitions; motion.ts also reveals everything at once.
+*/
+
+/* The organic shimmer on the cover name: two soft highlights drifting through the spot red.
+   Both are lighter than the red, so on the dark plate they only ever add contrast. */
+@property --o1x { syntax: '<percentage>'; inherits: true; initial-value: 15%; }
+@property --o1y { syntax: '<percentage>'; inherits: true; initial-value: 30%; }
+@property --o2x { syntax: '<percentage>'; inherits: true; initial-value: 80%; }
+@property --o2y { syntax: '<percentage>'; inherits: true; initial-value: 70%; }
+
+@layer components {
+  /* ── 7. Text reveal: lines rise out of a mask, heads wipe in, rows fade up ── */
+  .reveal-lines .line {
+    display: block;
+    overflow: hidden;
+    /* room for descenders and the accent on Gómez inside the mask */
+    padding-block: 0.06em 0.1em;
+    margin-block: -0.06em -0.1em;
+  }
+  .reveal-lines .line > span {
+    display: inline-block;
+    transition: transform 900ms cubic-bezier(0.2, 0.75, 0.15, 1), opacity 900ms ease;
+    transition-delay: calc(var(--i, 0) * 110ms + 80ms);
+  }
+  .js .reveal-lines:not(.is-in) .line > span {
+    transform: translateY(105%);
+    opacity: 0;
+  }
+
+  .reveal-wipe {
+    transition: clip-path 800ms cubic-bezier(0.65, 0, 0.2, 1);
+  }
+  .js .reveal-wipe:not(.is-in) {
+    clip-path: inset(0 100% 0 0);
+  }
+  /* The section bar: the rule draws across, then the head wipes in over it. */
+  .reveal-rule {
+    position: relative;
+  }
+  .reveal-rule::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    block-size: 2px;
+    background: currentColor;
+    transform-origin: left;
+    transition: transform 700ms cubic-bezier(0.65, 0, 0.2, 1);
+  }
+  .js .reveal-rule:not(.is-in)::after {
+    transform: scaleX(0);
+  }
+  .reveal-rule > * {
+    transition: clip-path 700ms cubic-bezier(0.65, 0, 0.2, 1) 250ms;
+  }
+  .js .reveal-rule:not(.is-in) > * {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  .reveal-rows > * {
+    transition: transform 700ms cubic-bezier(0.2, 0.75, 0.15, 1), opacity 700ms ease;
+  }
+  .reveal-rows > :nth-child(2) { transition-delay: 70ms; }
+  .reveal-rows > :nth-child(3) { transition-delay: 140ms; }
+  .reveal-rows > :nth-child(4) { transition-delay: 210ms; }
+  .reveal-rows > :nth-child(n + 5) { transition-delay: 280ms; }
+  .js .reveal-rows:not(.is-in) > * {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+
+  /* ── 2. Number pop-in ── */
+  .num {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+  .is-in .num,
+  .num.is-in {
+    animation: num-pop 650ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+  @keyframes num-pop {
+    0% { transform: scale(0.4) translateY(0.3em); opacity: 0; }
+    60% { opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+
+  /* ── 3. Text state swap: the words share one grid cell, so the box keeps the widest one ── */
+  .swap {
+    display: inline-grid;
+    overflow: hidden;
+    vertical-align: bottom;
+  }
+  .swap > * {
+    grid-area: 1 / 1;
+    transform: translateY(110%);
+    opacity: 0;
+  }
+  .swap > .is-on {
+    transform: none;
+    opacity: 1;
+    transition: transform 520ms cubic-bezier(0.2, 0.75, 0.15, 1), opacity 520ms ease;
+  }
+  .swap > .is-off {
+    transform: translateY(-110%);
+    opacity: 0;
+    transition: transform 520ms cubic-bezier(0.6, 0, 0.8, 0.4), opacity 400ms ease;
+  }
+
+  /* ── 4. Icon swap: icons stacked in one cell, the live one turns in ── */
+  .icon-swap {
+    display: inline-grid;
+    vertical-align: -0.15em;
+  }
+  .icon-swap > * {
+    grid-area: 1 / 1;
+    inline-size: 1.05em;
+    block-size: 1.05em;
+    transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1), opacity 250ms ease;
+  }
+  .icon-swap > :not(.is-on) {
+    transform: rotate(-90deg) scale(0.3);
+    opacity: 0;
+  }
+  /* The download button: arrow, then a check for a moment once the file is on its way. */
+  [data-done] .icon-swap > :first-child { transform: none; opacity: 1; }
+  [data-done] .icon-swap > :last-child { transform: rotate(-90deg) scale(0.3); opacity: 0; }
+  [data-done]:hover .icon-swap > :first-child { transform: translateY(0.18em); }
+  [data-done].is-done .icon-swap > :first-child { transform: translateY(0.8em); opacity: 0; }
+  [data-done].is-done .icon-swap > :last-child { transform: none; opacity: 1; }
+
+  /* ── 1. 3D tilt, with a light that follows the pointer ── */
+  [data-tilt] {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 600ms cubic-bezier(0.2, 0.75, 0.15, 1);
+    will-change: transform;
+  }
+  [data-tilt].is-tilting {
+    transition-duration: 120ms;
+  }
+  .tilt-glare {
+    position: relative;
+  }
+  .tilt-glare::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.16), transparent 55%);
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  .tilt-glare.is-tilting::after {
+    opacity: 1;
+  }
+
+  /* ── 6. Skeleton, then the picture comes through as the skeleton wipes off it ──
+     The wipe is on the overlay, never on the img: Chrome will not lazy-load an image that is
+     clipped away entirely. */
+  .skel {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .skel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--background) 70%, transparent) 50%, transparent 70%) 0 0 / 250% 100%,
+      radial-gradient(circle, color-mix(in srgb, var(--muted) 45%, transparent) 1px, transparent 1.6px) 0 0 / 6px 6px,
+      var(--surface);
+    animation: skel-sweep 1.3s linear infinite;
+    transition: clip-path 750ms cubic-bezier(0.65, 0, 0.2, 1);
+    pointer-events: none;
+  }
+  .skel img {
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 600ms ease, transform 900ms cubic-bezier(0.2, 0.75, 0.15, 1);
+  }
+  .skel.is-loaded::before {
+    clip-path: inset(0 0 100% 0);
+  }
+  .skel.is-loaded img {
+    opacity: 1;
+    transform: none;
+  }
+  @keyframes skel-sweep {
+    from { background-position: 150% 0, 0 0, 0 0; }
+    to { background-position: -100% 0, 0 0, 0 0; }
+  }
+
+  /* ── 8. Shimmer text: a band of light that passes along a line of small type ── */
+  .shimmer {
+    --shimmer-base: var(--muted);
+    --shimmer-hi: var(--foreground);
+    background: linear-gradient(
+        100deg,
+        var(--shimmer-base) 40%,
+        var(--shimmer-hi) 50%,
+        var(--shimmer-base) 60%
+      )
+      0 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 3.2s linear infinite;
+  }
+  @keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: 0% 0; }
+  }
+
+  /* ── 9. Organic shimmer ── */
+  .organic .line > span,
+  .organic-text {
+    background:
+      radial-gradient(38% 70% at var(--o1x) var(--o1y), #ffc4c8, transparent 70%),
+      radial-gradient(30% 60% at var(--o2x) var(--o2y), #ff8d94, transparent 70%),
+      var(--primary-on-plate);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .organic {
+    animation: organic 15s ease-in-out infinite alternate;
+  }
+  @keyframes organic {
+    0% { --o1x: 10%; --o1y: 20%; --o2x: 85%; --o2y: 80%; }
+    30% { --o1x: 55%; --o1y: 75%; --o2x: 40%; --o2y: 15%; }
+    65% { --o1x: 90%; --o1y: 35%; --o2x: 10%; --o2y: 60%; }
+    100% { --o1x: 30%; --o1y: 90%; --o2x: 70%; --o2y: 25%; }
+  }
+  @media (forced-colors: active) {
+    .organic .line > span,
+    .organic-text,
+    .shimmer {
+      background: none;
+      color: CanvasText;
+    }
+  }
+
+  /* ── 5. Card stack: the other projects, fanned out on hover ── */
+  .stack {
+    --n: 5;
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: 16 / 13;
+  }
+  .stack-card {
+    --mid: calc((var(--n) - 1) / 2);
+    --d: calc(var(--i) - var(--mid));
+    position: absolute;
+    inset-inline: 14%;
+    inset-block-start: 22%;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.5);
+    transform-origin: 50% 160%;
+    transform: translate(calc(var(--d) * 4px), calc(var(--d) * -6px)) rotate(calc(var(--d) * 2.5deg));
+    transition: transform 550ms cubic-bezier(0.25, 1.2, 0.4, 1), box-shadow 300ms ease;
+    transition-delay: calc(var(--i) * 25ms);
+    text-decoration: none;
+    color: inherit;
+  }
+  .stack-card img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .stack-label {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+    z-index: 2;
+    padding: 0.2em 0.5em;
+    background: var(--foreground);
+    color: var(--background);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+  .stack:hover .stack-card {
+    transform: translate(calc(var(--d) * 9%), calc(var(--ad) * 6px - 6%)) rotate(calc(var(--d) * 9deg));
+  }
+  .stack:hover .stack-label {
+    opacity: 1;
+  }
+  .stack .stack-card:hover {
+    z-index: 10;
+    transform: translate(calc(var(--d) * 9%), -16%) rotate(calc(var(--d) * 5deg)) scale(1.06);
+    box-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.6);
+    transition-delay: 0ms;
+  }
+}

@@ -1,7 +1,8 @@
 ---
 // The cover. One photograph carries the top of the page: the name and the pitch on the left,
 // the ship LUKEDA on the right with the projects as its cargo, the sea running along the foot.
-// Then what Lucas is doing now, the manifest, competitions, about, and research.
+// Then what Lucas is doing now, the manifest, competitions, about, and research. The motions
+// (reveals, counters, the word swap, the card stack) are wired in src/scripts/motion.ts.
 import Base from '../layouts/Base.astro';
 import Plate from '../components/Plate.astro';
 import PlateHead from '../components/PlateHead.astro';
@@ -9,6 +10,8 @@ import SectionHead from '../components/SectionHead.astro';
 import Vessel from '../components/Vessel.astro';
 import Sea from '../components/Sea.astro';
 import LinkRow from '../components/LinkRow.astro';
+import DownloadIcon from '../components/DownloadIcon.astro';
+import { Image } from 'astro:assets';
 import coverImage from '../assets/the-cranes-at-kieldrecht.avif';
 import researchImage from '../assets/a-ship-that-unloads-itself.avif';
 import { links, site } from '../config';
@@ -18,25 +21,28 @@ const now = [
   {
     kicker: 'Now',
     title: 'Grau Pedreira',
-    deck: 'Founder and analyst. Oil, gas and LNG research on North Africa and the Gulf of Guinea, with a daily newsletter, Radar diario.',
+    deck: 'Founder. Oil, gas and LNG research on North Africa and the Gulf of Guinea.',
     href: links.research,
   },
   {
     kicker: 'Jul — Oct 2026',
     title: 'Capgemini Invent',
-    deck: 'IT strategy intern for one of Europe’s largest integrated energy companies. Mapped 300+ applications in SAP LeanIX.',
+    deck: 'IT strategy intern for a major European energy company.',
   },
-  {
-    kicker: '1st place',
-    title: 'MOEVE Innovation Challenge',
-    deck: 'Project LINCE: a model that measures worker focus before high-risk tasks at energy parks.',
-  },
+];
+
+// The numbers strip that opens About; each one counts up as it comes into view.
+const stats = [
+  { value: String(projects.length + otherProjects.length), label: 'Projects shipped' },
+  { value: '300', suffix: '+', label: 'Apps mapped at Capgemini' },
+  { value: '9.4', label: 'Exchange average, of 10' },
+  { value: '1', suffix: 'st', label: 'MOEVE Innovation Challenge' },
 ];
 
 const facts = [
   { label: 'Based in', value: 'Madrid, Spain. EU citizen.' },
   { label: 'Studying', value: 'Dual degree, Computer Science & Business Administration, UC3M' },
-  { label: 'Exchange', value: 'FH Kufstein Tirol, Austria, 2024–25 (9.4/10)' },
+  { label: 'Exchange', value: 'FH Kufstein Tirol, Austria, 2024–25' },
   { label: 'Graduating', value: 'January 2028' },
   { label: 'Speaks', value: 'Spanish (native), English (C2), German (B2)' },
   { label: 'Off hours', value: interests },
@@ -57,20 +63,25 @@ const buttonGhost =
   >
     <div class="max-w-wide mx-auto w-full">
       <div class="max-w-[32rem]">
-        <h1 class="font-ui text-spot text-[clamp(3rem,9vw,5.5rem)] leading-[0.84] font-black tracking-[-0.045em]">
-          Lucas<br />Ruiz Gómez
+        <h1
+          data-reveal
+          class="reveal-lines organic font-ui text-spot text-[clamp(3rem,9vw,5.5rem)] leading-[0.84] font-black tracking-[-0.045em]"
+        >
+          <span class="line"><span>Lucas</span></span>
+          <span class="line" style="--i:1"><span>Ruiz Gómez</span></span>
         </h1>
 
         <PlateHead
           class="mt-8"
           as="h2"
-          kicker="Madrid · Software, energy, finance"
+          kicker="Madrid · "
+          swap={['Software', 'Energy', 'Finance']}
           title="I build software and study energy markets."
-          deck="Computer Science and Business student at UC3M, graduating January 2028. I write C++ and JavaScript, ship what I build, and run a small research firm on oil and gas."
+          deck="CS and Business at UC3M, graduating January 2028. I write C++ and JavaScript and run an oil and gas research firm."
         />
 
         <ul class="font-ui mt-7 flex flex-wrap gap-3 text-sm font-bold uppercase">
-          <li><a class={buttonPrimary} href={links.cv} download>Download CV ↓</a></li>
+          <li><a class={buttonPrimary} href={links.cv} download data-done>Download CV <DownloadIcon /></a></li>
           <li><a class={buttonGhost} href="/resume">CV page</a></li>
           <li><a class={buttonGhost} href={links.linkedin}>LinkedIn ↗</a></li>
         </ul>
@@ -83,8 +94,10 @@ const buttonGhost =
 
   <div class="max-w-wide mx-auto px-4">
     <section class="mt-14 sm:mt-20" aria-labelledby="now-heading">
-      <SectionHead id="now-heading" title="Now" folio="Updated November 2026" />
-      <ul>
+      <SectionHead id="now-heading" title="Now">
+        <span class="shimmer font-mono text-xs">Updated November 2026</span>
+      </SectionHead>
+      <ul data-reveal class="reveal-rows">
         {now.map((n) => (
           <li class="border-border grid gap-x-8 gap-y-2 border-b py-5 sm:grid-cols-[8rem_1fr]">
             <span><span class="kicker">{n.kicker}</span></span>
@@ -101,13 +114,15 @@ const buttonGhost =
 
     <section id="projects" class="mt-14 sm:mt-20" aria-labelledby="projects-heading">
       <SectionHead id="projects-heading" title="Manifest" folio="What the containers carry" />
-      <ol>
+      <ol data-reveal class="reveal-rows">
         {projects.map((p, i) => (
           <li class="border-border grid gap-x-8 gap-y-2 border-b py-5 md:grid-cols-[8rem_1fr_14rem]">
-            <p class="text-muted font-mono text-xs uppercase md:pt-1">No. {String(i + 1).padStart(2, '0')}</p>
+            <p class="text-muted font-mono text-xs uppercase md:pt-1">
+              No. <span class="num" data-count={i + 1} data-pad="2" style={`--i:${i}`}>{String(i + 1).padStart(2, '0')}</span>
+            </p>
             <div>
               <h3 class="font-ui text-lg leading-tight font-bold">{p.name}</h3>
-              <p class="mt-1 text-[0.9375rem] leading-relaxed">{p.detail}</p>
+              <p class="mt-1 text-[0.9375rem] leading-relaxed">{p.summary}</p>
             </div>
             <div class="md:pt-1">
               <p class="text-muted font-mono text-[0.6875rem] uppercase">{p.stack.join(' · ')}</p>
@@ -116,26 +131,48 @@ const buttonGhost =
           </li>
         ))}
       </ol>
-      <h3 class="kicker mt-10">Other projects</h3>
-      <ol class="mt-2" start={projects.length + 1}>
-        {otherProjects.map((p, i) => (
-          <li class="border-border grid gap-x-8 gap-y-1 border-b py-4 md:grid-cols-[8rem_1fr_14rem]">
-            <p class="text-muted font-mono text-xs uppercase md:pt-1">No. {String(projects.length + i + 1).padStart(2, '0')}</p>
-            <div>
-              <h4 class="font-ui text-base leading-tight font-bold">{p.name}</h4>
-              <p class="mt-1 text-[0.9375rem] leading-relaxed">{p.summary}</p>
-            </div>
-            <div class="md:pt-1">
-              <LinkRow links={p.links} name={p.name} />
-            </div>
-          </li>
-        ))}
-      </ol>
+      <h3 class="kicker reveal-wipe mt-10" data-reveal>Other projects</h3>
+      <div class="mt-2 grid items-center gap-x-12 lg:grid-cols-[1fr_22rem]">
+        <ol data-reveal class="reveal-rows" start={projects.length + 1}>
+          {otherProjects.map((p, i) => (
+            <li class="border-border grid gap-x-8 gap-y-1 border-b py-4 md:grid-cols-[8rem_1fr_auto]">
+              <p class="text-muted font-mono text-xs uppercase md:pt-1">
+                No. <span class="num" data-count={projects.length + i + 1} data-pad="2" style={`--i:${i}`}>{String(projects.length + i + 1).padStart(2, '0')}</span>
+              </p>
+              <div>
+                <h4 class="font-ui text-base leading-tight font-bold">{p.name}</h4>
+                <p class="mt-1 text-[0.9375rem] leading-relaxed">{p.summary}</p>
+              </div>
+              <div class="md:pt-1">
+                <LinkRow links={p.links} name={p.name} />
+              </div>
+            </li>
+          ))}
+        </ol>
+        {/* The same five, as a deck of screenshots that fans out under the pointer. A mouse
+            shortcut only: the list beside it carries the links for everyone else. */}
+        <div class="stack max-lg:hidden" data-tilt="5" aria-hidden="true" style={`--n:${otherProjects.length}`}>
+          {otherProjects.map((p, i) => {
+            const d = i - (otherProjects.length - 1) / 2;
+            return (
+              <a
+                class="stack-card skel"
+                href={p.links[0]?.href}
+                tabindex="-1"
+                style={`--i:${i};--ad:${Math.abs(d)};z-index:${otherProjects.length - i}`}
+              >
+                <Image src={p.image} alt="" widths={[320, 480]} sizes="18rem" format="avif" loading="lazy" />
+                <span class="stack-label">{p.name}</span>
+              </a>
+            );
+          })}
+        </div>
+      </div>
     </section>
 
     <section class="mt-14 sm:mt-20" aria-labelledby="competitions-heading">
-      <SectionHead id="competitions-heading" title="Competitions" folio="Hackathons and challenges" />
-      <ul>
+      <SectionHead id="competitions-heading" title="Competitions" />
+      <ul data-reveal class="reveal-rows">
         {competitions.map((c) => (
           <li class="border-border grid gap-x-8 gap-y-1 border-b py-5 sm:grid-cols-[8rem_1fr]">
             <span class="text-muted font-mono text-xs uppercase sm:pt-1.5">{c.when}</span>
@@ -150,29 +187,30 @@ const buttonGhost =
 
     <section id="about" class="mt-14 sm:mt-20" aria-labelledby="about-heading">
       <SectionHead id="about-heading" title="About" />
-      <div class="mt-7 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,var(--content-width))_1fr]">
+      <dl data-reveal class="reveal-rows mt-7 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
+        {stats.map((s, i) => (
+          <div class="border-foreground flex flex-col-reverse border-t-2 pt-3">
+            <dt class="text-muted mt-1 font-mono text-[0.6875rem] uppercase">{s.label}</dt>
+            <dd class="font-ui text-[clamp(2.25rem,5vw,3.25rem)] leading-none font-black tracking-[-0.04em]">
+              <span class="num" data-count={s.value} style={`--i:${i}`}>{s.value}</span>{s.suffix && <span class="text-primary">{s.suffix}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <div class="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,var(--content-width))_1fr]">
         <div class="article-body">
           <p>
-            I’m in a dual degree in Computer Science and Business Administration at Universidad
-            Carlos III de Madrid, and spent 2024–25 on exchange at FH Kufstein Tirol in Austria. I
-            grew up near the Strait of Gibraltar and live in Madrid.
+            I grew up near the Strait of Gibraltar and live in Madrid. Most of my projects started
+            because I needed them: a way to hear a mix on my phone, flashcards for the German exam,
+            a tracker for my own investments. I keep each one small, test it, and publish it free.
           </p>
           <p>
-            Most of the projects above started because I needed them: a way to hear a mix on my
-            phone, flashcards for the German exam, a tracker for my own investments. I keep each one
-            small, test it, and publish it for free.
-          </p>
-          <p>
-            The other half of my time goes to energy. At Capgemini Invent I worked on IT
-            architecture for one of Europe’s largest integrated energy companies. In October 2026 I
-            started <a href={links.research}>Grau Pedreira</a>, which covers oil, gas and LNG in
-            North Africa and the Gulf of Guinea for Spanish investors.
-          </p>
-          <p>
-            Everything else, including how to reach me, is on my <a href={links.cv} download>CV</a>.
+            The other half of my time goes to energy: IT architecture for a major energy company at
+            Capgemini Invent, and since October 2026 <a href={links.research}>Grau Pedreira</a>,
+            covering oil, gas and LNG in North Africa and the Gulf of Guinea for Spanish investors.
           </p>
         </div>
-        <dl class="self-start">
+        <dl data-reveal class="reveal-rows self-start">
           {facts.map((f) => (
             <div class="border-border grid grid-cols-[6.5rem_1fr] gap-x-4 border-b py-3 first:border-t">
               <dt class="pt-0.5 font-mono text-xs font-semibold uppercase">{f.label}</dt>
@@ -190,14 +228,14 @@ const buttonGhost =
       image={researchImage}
       alt="A bulk carrier at a quay, screened with a halftone dot pattern"
     >
-      <div class="max-w-wide mx-auto w-full">
+      <div data-reveal class="reveal-rows max-w-wide mx-auto w-full">
         <PlateHead
           kicker="Research"
           spot
           id="research-heading"
           as="h2"
           title="Grau Pedreira"
-          deck="Radar diario, a daily oil and gas newsletter, and longer reports such as a 10-page study of the Nigeria–Morocco gas pipeline and what it means for Spain’s gas security."
+          deck="Radar diario, a daily oil and gas newsletter, and longer reports such as a study of the Nigeria–Morocco gas pipeline and Spain’s gas security."
           href={links.research}
         />
         <p class="font-ui mt-5 text-sm font-bold uppercase">

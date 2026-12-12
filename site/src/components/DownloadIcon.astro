@@ -1,0 +1,10 @@
+---
+// The download arrow, which turns into a check for a moment once the link has been clicked.
+// The link around it carries data-done; motion.ts and the "Icon swap" block in global.css do the rest.
+import { Icon } from 'astro-icon/components';
+---
+
+<span class="icon-swap" aria-hidden="true">
+  <Icon name="lucide:arrow-down" />
+  <Icon name="lucide:check" />
+</span>
