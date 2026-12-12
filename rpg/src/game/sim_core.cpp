@@ -136,6 +136,7 @@ void Sim::enterMap(const std::string& id, double x, double y) {
     P.x = x;
     P.y = y;
     P.kbx = P.kby = 0;
+    heldOver_ = true;   // a key held through the doorway must not carry the hero straight back out
     m.proj.clear();
     m.drops.clear();
     m.corpses.clear();
@@ -578,6 +579,21 @@ void Sim::action(const std::string& a, bool mouse) {
 void Sim::tick(const SimInput& in) {
     in_ = in;
     tickCount++;
+    if (in.moveX == 0 && in.moveY == 0) heldOver_ = false;
+    // While the screen fades between maps the hero takes no orders: on the way out he walks into the doorway
+    // (behind its arch), on the way in he stands still until the picture is back.
+    if (fade) {
+        in_.moveX = in_.moveY = 0;
+        in_.holdAttack = in_.holdShoot = false;
+        if (fade->t < fade->dur && fade->walkX >= 0) {
+            const double dx = fade->walkX - P.x, dy = fade->walkY - P.y, d = hypot2(dx, dy);
+            if (d > 0.5) {
+                const double k = std::min(1.0, d / 3);
+                in_.moveX = dx / d * k;
+                in_.moveY = dy / d * k;
+            }
+        }
+    }
     if (fade) {
         fade->t++;
         if (fade->t == fade->dur && fade->mid) {

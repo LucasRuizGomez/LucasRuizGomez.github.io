@@ -153,7 +153,16 @@ void Sim::updatePlayer() {
                 const int tr = ifloor((P.y - 4) / TILE), ahead = my < 0 ? tr - 1 : tr + 1;
                 if ((l.r == ahead || l.r == tr) && std::abs(dx) < 11 && std::abs(dx) > 0.2 && m.get(l.c, l.r) == STAIRS_DOWN) P.x += std::clamp(dx, -1.0, 1.0);
             }
+        const double ox = P.x, oy = P.y;
         m.moveBox(P.x, P.y, mx * sp, my * sp, 4, 3, false);
+        if (heldOver_) {   // a key still held from the last doorway stops at the edge of the stairs instead of going back down them
+            const int tc = ifloor(P.x / TILE), tr = ifloor(P.y / TILE);
+            const uint8_t t = m.get(tc, tr);
+            if ((t == STAIRS_DOWN || t == STAIRS_UP) && (tc != ifloor(ox / TILE) || tr != ifloor(oy / TILE))) {
+                P.x = ox;
+                P.y = oy;
+            }
+        }
         P.animT++;
         if (!P.mount.empty() && P.animT % 12 == 0) burst(P.x, P.y, Color(184, 154, 112), 2, 0.5, 0.03);
     } else if (fly) P.animT++;   // wings keep beating while hovering
@@ -313,8 +322,9 @@ void Sim::updatePlayer() {
         interact(m);
     }
 
-    // Stairs and doorways (not from the saddle of a flying mount)
-    if (!fade && !fly) {
+    // Stairs and doorways (not from the saddle of a flying mount). They take a step onto them: not a move still
+    // held from before the last map change, which would bounce the hero straight back where he came from.
+    if (!fade && !fly && !heldOver_ && (in_.moveX != 0 || in_.moveY != 0)) {
         const int tc = ifloor(P.x / TILE), tr = ifloor(P.y / TILE);
         const uint8_t under = m.get(tc, tr);
         if (under == STAIRS_DOWN || under == STAIRS_UP)
@@ -328,6 +338,10 @@ void Sim::updatePlayer() {
                     P.dir = l.face;
                     wantSave = true;
                 });
+                if (fade) {   // walk on into the doorway, under its arch
+                    fade->walkX = tc * TILE + 8;
+                    fade->walkY = tr * TILE + 7;
+                }
                 break;
             }
     }

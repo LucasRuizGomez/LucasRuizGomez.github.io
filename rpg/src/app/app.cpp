@@ -114,6 +114,9 @@ void App::runDebugSwitches() {
                     sim_->enterMap(sim_->mapId, o.c * TILE + 8, (o.r + 3) * TILE + 10);
                     break;
                 }
+        } else if (tp.rfind("door:", 0) == 0) {   // stand a few steps south of a building's door (door:gh_inn)
+            const Map& over = sim_->overworld();
+            if (auto it = over.doors.find(tp.substr(5)); it != over.doors.end()) sim_->enterMap(over.id, it->second.c * TILE + 8, (it->second.r + 3) * TILE + 10);
         } else if (tp.rfind("entrance:", 0) == 0)   // stand a few steps south of a dungeon's way in
             for (const auto& o : sim_->map().objects)
                 if (o.kind == ObjKind::Entrance && o.id == tp.substr(9)) {

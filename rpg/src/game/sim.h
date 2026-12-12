@@ -44,6 +44,7 @@ struct AreaTitle {
 struct Fade {
     int t = 0, dur = 22;
     std::function<void()> mid;
+    double walkX = -1, walkY = -1;   // going through a doorway: the hero walks into it while the screen darkens
 };
 struct Focus {
     enum class Kind { None, Object, Tree, Door } kind = Kind::None;
@@ -300,6 +301,7 @@ class Sim {
     int attackBuf_ = 0, shootBuf_ = 0, nextUid_ = 1, nextEnemyUid_ = 1;
     bool attackMouse_ = false, shootMouse_ = false, wantDodge_ = false, wantInteract_ = false, wantHeal_ = false, wantSkill_ = false, wantMount_ = false,
          wantRecall_ = false;
+    bool heldOver_ = false;   // the move held when the map changed is still held: stairs wait for a fresh step
 
     void buildWorld();
     void applyWorldFlags();

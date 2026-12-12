@@ -615,15 +615,33 @@ TEST_CASE("buildings: every one has a door, an inside you can walk around, and i
     const BuildingDef& b = sim.db.buildings.front();
     const TilePos door = over.doors.at(b.id);
     sim.enterMap("over", door.c * TILE + 8, (door.r + 1) * TILE + 10);
+    run(sim, 2, SimInput{});   // let go of the keys after arriving: stairs wait for a fresh step
     SimInput up;
     up.moveY = -1;
     run(sim, 60, up);
     CHECK(sim.mapId == "b_" + b.id);
     CHECK(sim.townId == b.town);
+    // Still holding up after the door: the hero stays inside, standing still while the picture comes back
+    run(sim, 60, up);
+    CHECK(sim.mapId == "b_" + b.id);
+    // Holding down straight on from the walk in would not do either: a fresh step does
+    run(sim, 2, SimInput{});
     SimInput down;
     down.moveY = 1;
     run(sim, 120, down);
     CHECK(sim.mapId == "over");
+    // ...and a key held through the doorway does not carry the hero back inside
+    run(sim, 120, down);
+    CHECK(sim.mapId == "over");
+    // Holding up through the door in: the hero stops short of the way out instead of standing on it, so walking
+    // off in another direction afterwards does not take him back out either
+    run(sim, 2, SimInput{});
+    run(sim, 60, up);
+    REQUIRE(sim.mapId == "b_" + b.id);
+    run(sim, 90, down);   // still held from the walk in: down toward the door
+    CHECK(sim.mapId == "b_" + b.id);
+    const Map& inn = sim.map();
+    CHECK(inn.get(ifloor(sim.P.x / TILE), ifloor(sim.P.y / TILE)) != STAIRS_DOWN);
 }
 
 TEST_CASE("everyone talks, and quests can be accepted, declined and handed in for a chosen reward") {
