@@ -11,6 +11,8 @@ site/                   ← Astro portfolio (/, /resume, 404) on the Halftone th
   public/Lucas_Ruiz_Gomez_CV.pdf ← the CV; every CV button downloads it
   src/data/profile.ts   ← ALL portfolio copy: projects, competitions, interests (source of truth: the CV)
   src/components/Vessel.astro ← the ship LUKEDA in the hero; projects are its containers; each opens a <dialog>
+  src/components/ShipArt.astro ← the drawing of the ship itself (SVG and its colours)
+  src/components/BoxWear.astro ← rivets, rust and handling marks on each container
   src/components/Sea.astro   ← animated swells along the foot of the cover plate
   src/pages/            ← index.astro, resume.astro (the CV as a page + PDF download), 404.astro
   src/styles/           ← tokens.css (theme defaults), theme.css (overrides), global.css
@@ -54,7 +56,7 @@ Astro 7 + Tailwind v4, built on the Halftone theme (ondelva, MIT; licence in `si
 - `--radius: 0`. Rules, not cards, shadows or gradients. Section bars are an uppercase head on a 2px rule with a mono folio.
 - Fonts: Schibsted Grotesk (headings, UI), Spectral (body), IBM Plex Mono (kickers, folios, stack lines). Self-hosted at build time.
 - Light and dark through `light-dark()`; the toggle in the header cycles System/Light/Dark.
-- Hero: name and pitch on the left; on the right (below the text under 80rem) the feeder ship LUKEDA seen from starboard, moored in front of the cranes in the cover photo. Hull, bridge, funnel and mast are one SVG in a 1000x560 box; the containers are buttons laid over the deck in the same coordinates (3 bays x 3 tiers of 40ft, one decorative filler). Ship colours are fixed plate colours: the plate is dark in both modes.
+- Hero: name and pitch on the left; on the right (below the text under 80rem) the feeder ship LUKEDA seen from starboard, moored in front of the cranes in the cover photo. Hull, bridge, funnel, mast, deck gear and crew are one SVG in a 1000x560 box (`ShipArt.astro`; flat colour blocks, no outlines, light from the bow); the containers are buttons laid over the deck in the same coordinates (3 bays x 3 tiers of 40ft, one decorative filler). Ship colours are fixed plate colours: the plate is dark in both modes.
 - Containers carry no images: corrugation, rails, corner castings, ISO 6346 code `LRGU 00000N` with a computed check digit, owner logo. Click one: the side panel swings open (CSS 3D), the hold lights up, then a `<dialog>` "manifest card" opens with the screenshot, detail, stack and links. The Manifest section below repeats the same content as a plain list for scanning and no-JS.
 - Motion: swells drift, the ship rolls, radar sweeps, mast light blinks, funnel smokes. All CSS; `prefers-reduced-motion` stops it (global rule in global.css).
 - Project screenshots are imported from `/docs/*.png` (shared with the README) and served as AVIF. Portfolio's screenshot uses sample positions and mocked quotes.

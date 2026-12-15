@@ -1,14 +1,16 @@
 ---
 // The feeder ship LUKEDA, seen from starboard, carrying the projects as 40ft containers.
-// Hull, superstructure and funnel are one SVG; the containers are buttons laid over its deck in
-// the same coordinate space (a 1000 x 560 box), so they scale and roll with the ship.
+// ShipArt draws the ship itself; the containers are buttons laid over its deck in the same
+// coordinate space (a 1000 x 560 box), so they scale and roll with it.
 // A ship-to-shore crane's spreader hangs over the stack and follows the pointer from bay to bay.
 // Click a container: the spreader drops onto it, locks, and hoists it clear of the ship; its side
 // panel swings open, the hold lights up, and the manifest card for what is inside opens as a
 // dialog. Closing the card sets the box back down. Reduced motion skips the crane work.
 import { Image } from 'astro:assets';
 import type { Project } from '../data/profile';
+import BoxWear from './BoxWear.astro';
 import LinkRow from './LinkRow.astro';
+import ShipArt from './ShipArt.astro';
 
 interface Props {
   projects: Project[]; // ranked, best first
@@ -55,6 +57,7 @@ const boxes = slots.map((slot, i) => {
   const isOthers = i === OTHERS_SLOT && others.length > 0;
   const serial = String(i + 1).padStart(6, '0');
   return {
+    i,
     slot,
     tone: tones[i],
     p,
@@ -68,11 +71,6 @@ const boxes = slots.map((slot, i) => {
   };
 });
 
-// Accommodation windows: a grid, a few lit.
-const windowRows = [170, 200, 230, 260, 290, 320, 350];
-const windowCols = Array.from({ length: 6 }, (_, i) => 86 + i * 22);
-const lit = (r: number, c: number) => (r * 7 + c * 3) % 5 === 0;
-
 // The crane starts out over the middle bay of the top tier.
 const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
 ---
@@ -81,69 +79,7 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
   <p class="hint"><span class="hint-lamp" aria-hidden="true"></span><span class="shimmer hint-text">Pick a container to open a project</span></p>
   <div class="vessel-pos">
     <div class="vessel">
-      <svg class="hull-art" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-        <defs>
-          <clipPath id="hull-clip">
-            <path id="hull-shape" d="M15 385 L905 385 L986 366 C979 408 969 440 963 460 C986 468 996 494 977 511 C966 521 946 524 930 524 L122 524 C76 524 46 506 33 479 Z" />
-          </clipPath>
-        </defs>
-
-        {/* Funnel, behind the accommodation */}
-        <path class="funnel" d="M26 385 L32 176 L74 172 L70 385 Z" />
-        <path class="funnel-band" d="M31.3 196 L73.4 193 L73 212 L30.8 215 Z" />
-        <path class="funnel-top" d="M32 176 L74 172 L73.7 182 L31.7 186 Z" />
-
-        {/* Accommodation block and bridge */}
-        <rect class="super" x="76" y="150" width="148" height="235" />
-        <rect class="super-shade" x="76" y="150" width="10" height="235" />
-        {windowRows.map((y, r) =>
-          windowCols.map((x, c) => (
-            <rect class:list={['win', lit(r, c) && 'win-lit']} x={x} y={y} width="12" height="9" />
-          )),
-        )}
-        <rect class="super" x="56" y="112" width="186" height="38" />
-        <rect class="win" x="62" y="120" width="174" height="15" />
-        {Array.from({ length: 11 }, (_, i) => (
-          <rect class="super" x={62 + 14 + i * 15} y="120" width="2" height="15" />
-        ))}
-        <rect class="super-shade" x="56" y="146" width="186" height="4" />
-        <circle class="nav-green" cx="240" cy="128" r="3.2" />
-
-        {/* Mast with radar */}
-        <rect class="mast" x="147" y="50" width="5" height="62" />
-        <rect class="mast" x="122" y="72" width="54" height="5" />
-        <rect class="radar" x="128" y="60" width="42" height="5" />
-        <circle class="mast-light" cx="149.5" cy="47" r="3.5" />
-
-        {/* Hull: steel above, boot-top at the waterline, antifouling red below */}
-        <use href="#hull-shape" class="hull" />
-        <g clip-path="url(#hull-clip)">
-          <rect class="boot" x="0" y="446" width={W} height="10" />
-          <rect class="bottom" x="0" y="456" width={W} height="120" />
-          <rect class="hull-shadow" x="0" y="385" width={W} height="14" />
-        </g>
-        <path class="sheer" d="M18 391 L904 391 L982 373" />
-
-        {/* Hatch covers and lashing bridges under and between the bays */}
-        <rect class="hatch" x="242" y="372" width="634" height="13" />
-        <rect class="lash" x="451" y="232" width="6" height="140" />
-        <rect class="lash" x="661" y="232" width="6" height="140" />
-
-        {/* Forecastle: rail, foremast, anchor */}
-        <path class="rail" d="M884 370 L982 352 M890 369 L890 359 M910 365 L910 355 M930 362 L930 352 M950 358 L950 348 M970 355 L970 345" />
-        <rect class="mast" x="952" y="292" width="4" height="66" />
-        <circle class="mast-light" cx="954" cy="289" r="3" />
-        <circle class="hawse" cx="938" cy="402" r="5" />
-        <path class="anchor" d="M938 407 L938 428 M930 418 Q938 432 946 418 M933 411 L943 411" />
-
-        {/* Name on the bow, port of registry on the quarter, draught marks */}
-        <text class="ship-name" x="912" y="430" text-anchor="end">{name}</text>
-        <text class="ship-port" x="44" y="428">{name} · {port}</text>
-        <g class="draught">
-          <text x="968" y="448">8M</text>
-          <text x="961" y="437">— </text>
-        </g>
-      </svg>
+      <ShipArt name={name} port={port} />
 
       <span class="puff p1" aria-hidden="true"></span>
       <span class="puff p2" aria-hidden="true"></span>
@@ -165,6 +101,7 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
               <span class="box-crate"></span>
             </span>
             <span class="box-face" aria-hidden="true">
+              <BoxWear seed={b.i} />
               <span class="box-code">
                 {b.code} <b>{b.check}</b>
               </span>
@@ -176,6 +113,7 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
         ) : (
           <span class="box box-filler" data-tone={b.tone} style={pos(b.slot)} aria-hidden="true">
             <span class="box-face">
+              <BoxWear seed={b.i} filler />
               <span class="box-code">
                 {b.code} <b>{b.check}</b>
               </span>
@@ -192,17 +130,29 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
           <div class="crane-bob">
             <span class="crane-falls"></span>
             <svg class="crane-spreader" viewBox="0 0 202 26">
-              <path class="sp-head" d="M84 0 H118 L122 10 H80 Z" />
-              <circle class="sp-sheave" cx="101" cy="5" r="2.6" />
               <path class="sp-strut" d="M84 10 L40 13 M118 10 L162 13" />
+              <path class="sp-head" d="M84 0 H118 L122 10 H80 Z" />
+              <path class="sp-head-lite" d="M84 0 H118 L118.6 1.6 H83.4 Z" />
+              <circle class="sp-sheave" cx="93" cy="5.6" r="3" />
+              <circle class="sp-sheave" cx="109" cy="5.6" r="3" />
+              <path class="sp-head" d="M92 4.6 h2 v2 h-2 Z M108 4.6 h2 v2 h-2 Z" />
               <rect class="sp-beam" x="0" y="12" width="202" height="10" />
+              <rect class="sp-beam-lite" x="11" y="12" width="180" height="1.6" />
               <rect class="sp-beam-shade" x="0" y="19" width="202" height="3" />
+              {/* Warning stripes, the joints of the telescoping arms, bolts */}
+              <path
+                class="sp-stripe"
+                d={[30, 40, 50, 152, 162, 172].map((x) => `M${x} 12 h5 l-5 10 h-5 Z`).join(' ')}
+              />
+              <path class="sp-beam-shade" d="M58 12 H60 V22 H58 Z M142 12 H144 V22 H142 Z" />
+              <path class="sp-bolts" d="M64 16.4 H140" />
               <rect class="sp-end" x="0" y="10" width="11" height="12" />
               <rect class="sp-end" x="191" y="10" width="11" height="12" />
+              <path class="sp-bolts" d="M2.6 13 H10 M193.6 13 H201" />
               <rect class="sp-pin" x="3" y="22" width="5" height="4" />
               <rect class="sp-pin" x="194" y="22" width="5" height="4" />
-              <circle class="sp-lamp" cx="22" cy="16.5" r="2.4" />
-              <circle class="sp-lamp" cx="180" cy="16.5" r="2.4" />
+              <circle class="sp-lamp" cx="18" cy="16.5" r="2.4" />
+              <circle class="sp-lamp" cx="184" cy="16.5" r="2.4" />
             </svg>
           </div>
         </div>
@@ -487,65 +437,6 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
     0%, 100% { transform: translateY(0) rotate(-0.35deg); }
     50% { transform: translateY(1.2%) rotate(0.35deg); }
   }
-  .hull-art {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-  }
-  .hull { fill: var(--hull); }
-  .hull-shadow { fill: var(--hull-shadow); opacity: 0.8; }
-  .boot { fill: var(--boot); }
-  .bottom { fill: var(--antifoul); }
-  .sheer { fill: none; stroke: var(--steel-line); stroke-width: 2.5; opacity: 0.75; }
-  .super { fill: var(--super); }
-  .super-shade { fill: var(--super-shade); }
-  .win { fill: var(--window); }
-  .win-lit { fill: var(--window-lit); }
-  .funnel { fill: var(--funnel); }
-  .funnel-band { fill: var(--spot); }
-  .funnel-top { fill: #0d0e10; }
-  .mast { fill: var(--super-shade); }
-  .radar { fill: var(--super); animation: sweep 3.2s linear infinite; transform-box: fill-box; transform-origin: center; }
-  @keyframes sweep {
-    0% { transform: scaleX(1); }
-    50% { transform: scaleX(0.15); }
-    100% { transform: scaleX(1); }
-  }
-  .mast-light { fill: #fff6d8; animation: blink 2.4s steps(1) infinite; }
-  @keyframes blink {
-    0%, 70% { opacity: 1; }
-    71%, 100% { opacity: 0.25; }
-  }
-  .nav-green { fill: #3ddc84; }
-  .hatch { fill: #2b2f34; }
-  .lash { fill: #9a9ea3; opacity: 0.8; }
-  .rail { fill: none; stroke: var(--steel-line); stroke-width: 2; opacity: 0.7; }
-  .hawse { fill: #15171a; }
-  .anchor { fill: none; stroke: #15171a; stroke-width: 3; stroke-linecap: round; }
-  .ship-name {
-    fill: var(--steel-line);
-    font-family: var(--font-heading);
-    font-weight: 900;
-    font-size: 22px;
-    letter-spacing: 4px;
-  }
-  .ship-port {
-    fill: var(--steel-line);
-    font-family: var(--font-mono);
-    font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 2px;
-    opacity: 0.85;
-  }
-  .draught text {
-    fill: var(--steel-line);
-    font-family: var(--font-mono);
-    font-size: 9px;
-    opacity: 0.8;
-  }
-
   /* Smoke off the funnel, drifting aft. */
   .puff {
     position: absolute;
@@ -650,6 +541,8 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
     transform-origin: left center;
     transition: transform 520ms cubic-bezier(0.3, 0.6, 0.2, 1), box-shadow 520ms;
     backface-visibility: hidden;
+    /* Keeps BoxWear, at z-index -1, between the paint and the lettering. */
+    isolation: isolate;
   }
   .box.is-open .box-face {
     transform: rotateY(-104deg);
@@ -749,6 +642,10 @@ const craneHome = `left:${(slots[1].x / W) * 100}%;width:${(BAY_W / W) * 100}%`;
   .sp-strut { fill: none; stroke: #2b2f34; stroke-width: 2.5; }
   .sp-beam { fill: #e3a91c; }
   .sp-beam-shade { fill: #b07f0f; }
+  .sp-beam-lite { fill: #f3c550; }
+  .sp-head-lite { fill: #4b5057; }
+  .sp-stripe { fill: #15171a; opacity: 0.85; }
+  .sp-bolts { fill: none; stroke: #8a6210; stroke-width: 1.2; stroke-linecap: round; stroke-dasharray: 0 5.8; }
   .sp-end { fill: #c8901a; }
   .sp-pin { fill: #15171a; }
   .sp-lamp { fill: #f1c36a; transition: fill 160ms; }

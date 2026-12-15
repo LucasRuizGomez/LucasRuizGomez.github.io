@@ -1,0 +1,661 @@
+---
+// The drawing of the LUKEDA: hull, superstructure, funnel, deck gear and crew, as one SVG in a
+// 1000 x 560 box. Vessel.astro lays the containers and the crane over it in the same coordinates,
+// and sets the ship's colours (--hull, --super...).
+// House style: flat colour blocks, no outlines, light from the bow, so shade falls on the aft side.
+interface Props {
+  name: string;
+  port: string;
+}
+const { name, port } = Astro.props;
+
+const W = 1000;
+const H = 560;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+// ── Accommodation: seven decks of six cabins, a few lit, some with somebody home ──
+const FLOOR = 30;
+const cabinX = (c: number) => 94 + c * 21;
+const cabinY = (r: number) => 170 + r * FLOOR;
+const lit = (r: number, c: number) => (r * 7 + c * 3) % 5 === 0;
+const inside: Record<string, string> = {
+  '0-0': 'curtain', '0-2': 'blind', '0-5': 'reader',
+  '1-1': 'cat', '1-4': 'blind',
+  '2-0': 'curtain', '2-2': 'reader', '2-5': 'blind',
+  '4-1': 'blind', '4-4': 'plant',
+  '5-5': 'curtain',
+  '6-1': 'plant', '6-4': 'blind',
+};
+// Cabins that give way to the painted sign (deck 3), the lifeboat (deck 5) and the door (deck 6).
+const taken = (r: number, c: number) => (r === 3 && c < 5) || (r === 5 && c < 4) || (r === 6 && c === 0);
+const cabins = range(7).flatMap((r) =>
+  range(6)
+    .filter((c) => !taken(r, c))
+    .map((c) => ({ x: cabinX(c), y: cabinY(r), lit: lit(r, c), what: inside[`${r}-${c}`] })),
+);
+const ledges = range(6).map((r) => 190 + r * FLOOR);
+// Outside stairs, zigzagging from the main deck up to the bridge wing.
+const landings = [385, 340, 310, 280, 250, 220, 190, 152];
+const flights = landings.slice(1).map((top, i) => {
+  const [a, b] = i % 2 ? [242, 228] : [228, 242];
+  return { a, b, from: landings[i], top };
+});
+
+// ── The ship's name in signal flags, strung from the masthead down to the bridge roof ──
+const flags = ['L', 'U', 'K', 'E', 'D', 'A'].map((id, i) => {
+  const t = 0.1 + i * 0.132;
+  return { id, x: 145 - 85 * t, y: 55 + 50 * t + 14 * t * (1 - t) };
+});
+
+// ── Forecastle: the deck rises from x 905 to the stem ──
+const deckAt = (x: number) => (x < 905 ? 385 : 385 - (x - 905) * 0.2346);
+const railPosts = [884, 896, 908, 920, 932, 944, 956, 968, 980];
+const railAt = (up: number) => `M884 ${385 - up} L905 ${385 - up} L980 ${(deckAt(980) - up).toFixed(1)}`;
+
+// ── Hull plating: strakes, with the butt joints staggered like brickwork ──
+const STRAKES = [405, 422, 439];
+const butts = STRAKES.flatMap((y, row) =>
+  range(16).map((i) => `M${40 + i * 62 + (row % 2) * 31} ${y - 17} V${y}`),
+).join(' ');
+// Plates replaced over the years never quite match.
+const plates = [
+  { x: 226, y: 388, tone: 'lo' }, { x: 350, y: 388, tone: 'hi' }, { x: 846, y: 388, tone: 'hi' },
+  { x: 443, y: 405, tone: 'hi' }, { x: 629, y: 405, tone: 'lo' }, { x: 195, y: 405, tone: 'lo' },
+  { x: 102, y: 422, tone: 'hi' }, { x: 412, y: 422, tone: 'lo' }, { x: 598, y: 422, tone: 'lo' },
+];
+const scuppers = [84, 236, 318, 424, 536, 716, 862];
+const tyres = [286, 392, 600, 734];
+const draughts = [11, 10, 9, 8].map((m, i) => ({ m, y: 408 + i * 11, x: 972 - i * 2.6 }));
+---
+
+<svg class="hull-art" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+  <defs>
+    <clipPath id="hull-clip">
+      <path id="hull-shape" d="M15 385 L905 385 L986 366 C979 408 969 440 963 460 C986 468 996 494 977 511 C966 521 946 524 930 524 L122 524 C76 524 46 506 33 479 Z" />
+    </clipPath>
+    <pattern id="hazard" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#e3a91c" />
+      <rect width="4" height="8" fill="#15171a" />
+    </pattern>
+
+    {/* A deckhand, standing on (0, 0). Arms are drawn per pose. */}
+    <g id="hand">
+      <path class="trousers" d="M-4 -12 H4 L4.6 -1.5 H1 L0 -8 L-1 -1.5 H-4.6 Z" />
+      <path class="dark" d="M-5 -2 H-1 V0 H-5.4 Z M1 -2 H5 L6 0 H1 Z" />
+      <path class="vest" d="M-4.6 -21 Q0 -23 4.6 -21 L4.4 -11 H-4.4 Z" />
+      <path class="reflect" d="M-4.5 -16.2 H4.5 V-14.6 H-4.5 Z" />
+      <circle class="skin" cx="0.4" cy="-24.6" r="3.2" />
+      <path class="helmet" d="M-3.4 -25.4 A3.8 3.8 0 0 1 4 -25.4 H5.4 V-24.3 H-3.4 Z" />
+    </g>
+
+    {/* A gull at rest, feet on (0, 0), facing the bow */}
+    <g id="gull">
+      <path class="gull-leg" d="M-0.6 -2.6 V0 M1.2 -2.6 V0" />
+      <path class="gull-body" d="M-7 -4.4 Q-2 -9 2.4 -7.6 Q2.2 -11.4 5 -11.4 Q7.4 -11.2 7 -8.4 Q6 -2.2 0.6 -2.2 Q-3 -2.2 -7 -4.4 Z" />
+      <path class="gull-wing" d="M-8.4 -4.6 Q-2.4 -8.4 2 -6.2 Q-1 -3.2 -8.4 -4.6 Z" />
+      <path class="gull-beak" d="M6.9 -9.8 L10 -8.9 L6.9 -8.4 Z" />
+      <circle class="dark" cx="5.6" cy="-9.6" r="0.6" />
+    </g>
+
+    <g id="lifebuoy">
+      <circle class="buoy" r="4.2" />
+      <circle class="buoy-bands" r="4.2" />
+    </g>
+
+    {/* International code flags, 11 x 10, hanging from (0, 0) */}
+    <g id="flag-L"><path class="flag-y" d="M0 0H11V10H0Z" /><path class="dark" d="M5.5 0H11V5H5.5Z M0 5H5.5V10H0Z" /></g>
+    <g id="flag-U"><path class="flag-r" d="M0 0H11V10H0Z" /><path class="white" d="M5.5 0H11V5H5.5Z M0 5H5.5V10H0Z" /></g>
+    <g id="flag-K"><path class="flag-y" d="M0 0H5.5V10H0Z" /><path class="flag-b" d="M5.5 0H11V10H5.5Z" /></g>
+    <g id="flag-E"><path class="flag-b" d="M0 0H11V5H0Z" /><path class="flag-r" d="M0 5H11V10H0Z" /></g>
+    <g id="flag-D"><path class="flag-y" d="M0 0H11V10H0Z" /><path class="flag-b" d="M0 2.5H11V7.5H0Z" /></g>
+    <g id="flag-A"><path class="flag-w" d="M0 0H5.5V10H0Z" /><path class="flag-b" d="M5.5 0H11L8 5L11 10H5.5Z" /></g>
+  </defs>
+
+  {/* ── Ensign on its staff over the stern ── */}
+  <path class="pole" d="M19 386 L10 328" />
+  <g class="ensign">
+    <path class="flag-r" d="M10.6 332 Q2 328 -6 332 T-22 332 L-20 351 Q-12 355 -4 351 T13.5 351 Z" />
+    <path class="flag-y" d="M11.3 336.8 Q3 332.8 -5.4 336.8 T-21.5 336.8 L-20.5 346.2 Q-12 350.2 -4.4 346.2 T12.8 346.2 Z" />
+    <rect class="rust-solid" x="3" y="338" width="4" height="5.4" />
+  </g>
+  <circle class="brass" cx="9.8" cy="327" r="2" />
+
+  {/* ── Funnel, behind the accommodation ── */}
+  <path class="pipe" d="M37 182 V160 H44 V182 Z M47 182 V151 H55 V182 Z M58 182 V157 H64 V182 Z M67 182 V165 H71 V182 Z" />
+  <path class="pipe-rim" d="M36 160 H45 V163 H36 Z M46 151 H56 V154.5 H46 Z M57 157 H65 V160 H57 Z M66 165 H72 V167.5 H66 Z" />
+  <path class="funnel" d="M26 385 L32 176 L74 172 L70 385 Z" />
+  <path class="funnel-band" d="M31.3 196 L73.4 193 L73 212 L30.8 215 Z" />
+  <path class="funnel-line" d="M31.4 192 L73.5 189 V191 L31.4 194 Z M30.7 217 L72.9 214 V216 L30.7 219 Z" />
+  <g transform="rotate(-4 50 204)">
+    <rect class="white" x="42" y="196.5" width="15" height="15" />
+    <path class="funnel-band" d="M46.5 199 H49.7 V206 H53.5 V209 H46.5 Z" />
+  </g>
+  <path class="funnel-seam" d="M30 246 L72 244 M29 276 L71.6 274.5 M28 338 L71 337.5 M50 246 V276 M42 276 V338 M56 338 V385" />
+  <path class="rivets rivets-lo" d="M31 249 L61 247.6 M30 279 L60 278 M29 341 L60 340.6" />
+  {range(6).map((i) => <path class="louvre" d={`M45 ${291 + i * 6} H60 V${294 + i * 6} H45 Z`} />)}
+  <path class="louvre-rim" d="M43 288 H62 V290 H43 Z M43 327 H62 V329 H43 Z" />
+  <circle class="louvre" cx="39" cy="262" r="3.4" />
+  <circle class="pipe-rim" cx="39" cy="262" r="1.5" />
+  <path class="funnel-shade" d="M26 385 L32 176 L37.5 175.5 L32.5 385 Z" />
+  <path class="funnel-top" d="M32 176 L74 172 L73.7 182 L31.7 186 Z" />
+  <path class="funnel-top" d="M40 185 L52 184 L50 190 L47 188 L44 191 Z M60 183 L70 182 L67 188 L64 186 Z" />
+  <path class="ladder" d={`M65 183 L63.6 385 M70.5 183 L69 385 ${range(25).map((i) => `M${65 - i * 0.05} ${188 + i * 8} h5.4`).join(' ')}`} />
+
+  {/* ── Accommodation block ── */}
+  <path class="super-shade" d="M56 150 H76 V170 Z M224 150 H244 L224 170 Z" />
+  <rect class="super" x="76" y="150" width="148" height="235" />
+  <rect class="super-lite" x="218" y="150" width="6" height="235" />
+  <rect class="super-shade" x="76" y="150" width="11" height="235" />
+  <path class="wall-seam" d="M131 154 V250 M131 280 V310 M173 154 V250 M173 280 V310 M173 340 V385" />
+  {ledges.map((y) => (
+    <>
+      <rect class="super-lite" x="74" y={y - 1.5} width="152" height="1.5" />
+      <rect class="super-shade" x="74" y={y} width="152" height="2.5" />
+    </>
+  ))}
+  {/* Downpipe in the shade, with its brackets */}
+  <path class="drain" d="M81 154 V378 L77 384" />
+  {range(8).map((i) => <rect class="drain-clip" x="78.6" y={164 + i * 28} width="4.8" height="2" />)}
+
+  {cabins.map((w) => (
+    <g transform={`translate(${w.x} ${w.y})`}>
+      <rect class="frame" x="-1.4" y="-1.4" width="14.8" height="11.8" />
+      <rect class={w.lit ? 'win-lit' : 'win'} width="12" height="9" />
+      {w.what === 'reader' && (
+        <path class="shape" d="M2.8 9 Q3.4 6 5.4 6 A2 2 0 1 1 7.8 6 Q10 6 10.4 9 Z" />
+      )}
+      {w.what === 'cat' && (
+        <path class="shape" d="M3.4 9 Q3 5 5.6 4.6 L5.4 2 L7 3.2 H8.4 L9.8 2 V5 Q9.8 6 9 6.6 V9 Z M3.6 9 Q1 8.6 1.4 5.8 H2.2 Q2.2 7.6 4 8 Z" />
+      )}
+      {w.what === 'plant' && (
+        <>
+          <path class="leaf" d="M6 6.4 Q2.6 5.8 2.8 2.6 Q5.4 3 6 5 Q6.2 2 8.8 1.6 Q9.6 5 6 6.4 Z" />
+          <path class="pot" d="M4 6 H8 L7.5 9 H4.5 Z" />
+        </>
+      )}
+      {w.what === 'curtain' && (
+        <path class="curtain" d="M0 0 H4.2 Q3.8 5 1.6 9 H0 Z M12 0 H7.8 Q8.2 5 10.4 9 H12 Z" />
+      )}
+      {w.what === 'blind' && (
+        <path class="blind" d="M0 0 H12 V1.2 H0 Z M0 2 H12 V3.2 H0 Z M0 4 H12 V5.2 H0 Z" />
+      )}
+      {!w.lit && <path class="glint" d="M7.4 0 H10 L5.6 9 H3 Z" />}
+      <rect class="sill" x="-2" y="10" width="16" height="1.8" />
+    </g>
+  ))}
+
+  {/* Air conditioners, each with the streak it has left down the wall */}
+  {[[157, 212.5], [115, 242.5], [178, 302.5]].map(([x, y]) => (
+    <>
+      <path class="rust" d={`M${x + 2} ${y + 6} h1.6 l-0.6 8 h-0.6 Z`} />
+      <rect class="aircon" x={x} y={y} width="11" height="6.5" />
+      <circle class="aircon-fan" cx={x + 4} cy={y + 3.2} r="2.2" />
+      <path class="aircon-fan" d={`M${x + 7.5} ${y + 1.4} h2.4 v1 h-2.4 Z M${x + 7.5} ${y + 3.4} h2.4 v1 h-2.4 Z`} />
+    </>
+  ))}
+
+  {/* The sign ships paint across the house */}
+  <text class="sign" x="141" y="270.5" text-anchor="middle" textLength="90">SAFETY FIRST</text>
+
+  {/* Lifeboat in its davits */}
+  <path class="davit" d="M103 342 V314 Q103 310 108 310 H111 V313 H107.5 Q106 313 106 315 V342 Z M161 342 V314 Q161 310 156 310 H153 V313 H156.5 Q158 313 158 315 V342 Z" />
+  <path class="davit-fall" d="M110 312 V320 M154 312 V320" />
+  <path class="boat-top" d="M104 324 Q107 316.5 116 316.5 H140 L143 313.5 H150 L152 317 Q158 318.5 160 324 Z" />
+  <path class="boat" d="M98 323 H166 Q163 334 152 335 H111 Q101 334 98 323 Z" />
+  <path class="boat-shade" d="M100.5 329 H164 Q160.5 334.4 152 335 H111 Q103.5 334.4 100.5 329 Z" />
+  <path class="white" d="M98 323 H166 L165.6 325 H98.5 Z" />
+  <path class="win" d="M113 319 H118 V321.6 H113 Z M121 319 H126 V321.6 H121 Z M129 319 H134 V321.6 H129 Z M144 315.2 H149 V317.6 H144 Z" />
+  <path class="grab-line" d="M103 327 q5 4 10 0 t10 0 t10 0 t10 0 t10 0 t8 0" />
+
+  {/* Main deck: door, hose box, buoys, vent, drums */}
+  <rect class="frame" x="92.5" y="350.5" width="17" height="34.5" />
+  <rect class="door" x="94.5" y="352.5" width="13" height="32.5" />
+  <circle class="win-lit" cx="101" cy="360" r="3" />
+  <path class="white" d="M104 369 H106.4 V370.6 H104 Z" />
+  <path class="win-lit" d="M98 346 H104 L105 349 H97 Z" />
+  <rect class="hose-box" x="114" y="366" width="11" height="12" />
+  <circle class="hose" cx="119.5" cy="372" r="3.4" />
+  <use href="#lifebuoy" x="136" y="372" />
+  <use href="#lifebuoy" x="206" y="376" />
+  {range(4).map((i) => <rect class="frame" x="147" y={367 + i * 3.6} width="18" height="2" />)}
+  <path class="flag-b" d="M178 371 H188 V385 H178 Z" />
+  <path class="bottom" d="M189 371 H199 V385 H189 Z" />
+  <path class="flag-y" d="M183.5 357 H193.5 V371 H183.5 Z" />
+  <path class="drum-hoop" d="M178 375 H199 V376.2 H178 Z M178 380 H199 V381.2 H178 Z M183.5 361 H193.5 V362.2 H183.5 Z M183.5 366 H193.5 V367.2 H183.5 Z" />
+  <path class="rust" d="M112 152 h2 l-0.7 15 h-0.6 Z M194 152 h1.6 l-0.5 12 h-0.6 Z M220 192 h2 l-0.8 20 h-0.5 Z M150 282 h1.6 l-0.5 13 h-0.6 Z" />
+
+  {/* Outside stairs */}
+  {flights.map((f) => (
+    <>
+      <path class="rail" d={`M${f.a} ${f.from} v-9 L${f.b} ${f.top - 9} v9`} />
+      <path class="stair" d={`M${f.a} ${f.from} L${f.b} ${f.top}`} />
+      <rect class="steel-mid" x="224" y={f.top} width="21" height="2" />
+    </>
+  ))}
+
+  {/* ── Bridge ── */}
+  <rect class="super" x="56" y="112" width="186" height="38" />
+  <rect class="super-shade" x="56" y="112" width="8" height="38" />
+  <rect class="win" x="66" y="119" width="172" height="17" />
+  <path class="console" d="M66 133 H238 V136 H66 Z" />
+  {range(17).map((i) => (
+    <rect class={['nav-green', 'win-lit', 'lamp-red'][i % 3]} x={71 + i * 10} y="133.8" width="2.4" height="1.2" />
+  ))}
+  {/* The captain, coffee in hand, and the mate on the binoculars */}
+  <g transform="translate(4.6 0)">
+    <path class="navy" d="M203 136 Q203 129.6 209 129.4 Q215 129.6 215 136 Z" />
+    <circle class="skin" cx="209.4" cy="126.4" r="3" />
+    <path class="beard" d="M206.8 127 Q209.6 128.4 212.3 127 Q212 130.6 209.6 130.6 Q207 130.6 206.8 127 Z" />
+    <path class="white" d="M205.4 124.4 Q205.6 121 209.4 121 Q213 121 213.2 124 Z M211 131 H214 V134 H211 Z" />
+    <path class="dark" d="M205.6 124 H214.8 V125.2 H205.6 Z" />
+  </g>
+  <g transform="translate(8 0)">
+    <path class="vest" d="M170 136 Q170 130 175 129.6 Q180 130 180 136 Z" />
+    <circle class="skin" cx="175.4" cy="126.6" r="2.9" />
+    <path class="beard" d="M172.4 126.6 Q172 122.8 175.4 122.8 Q178 122.8 178.3 125 Q175 124.8 174.4 127.6 Z" />
+    <path class="steel-mid" d="M177 125.4 H182 V128 H177 Z" />
+  </g>
+  {range(10).map((i) => <rect class="super" x={80.3 + i * 15.7} y="119" width="2" height="17" />)}
+  {range(11).map((i) => <path class="glint" d={`M${75 + i * 15.7} 119 h3 l-5 14 h-3 Z`} />)}
+  {[2, 5, 8].map((i) => <path class="wiper" d={`M${73 + i * 15.7} 119 l4 10`} />)}
+  <rect class="super-lite" x="53" y="110" width="192" height="3" />
+  <rect class="super-shade" x="53" y="113" width="192" height="2.5" />
+  <text class="bridge-name" x="152" y="145.4" text-anchor="middle">{name}</text>
+  <rect class="super-shade" x="56" y="147" width="186" height="3" />
+  <path class="dark" d="M236 138 H243 V146 H236 Z" />
+  <circle class="nav-green" cx="241.6" cy="142" r="2.8" />
+
+  {/* Bridge roof: rail, life rafts, satellite domes, searchlight, whip aerials */}
+  <path class="rail" d={`M57 100 H240 M57 105 H240 ${range(14).map((i) => `M${57 + i * 14.08} 100 V110`).join(' ')}`} />
+  <path class="raft" d="M73 103 H87 Q90 103 90 106 T87 109.5 H73 Q70 109.5 70 106 T73 103 Z M97 103 H111 Q114 103 114 106 T111 109.5 H97 Q94 109.5 94 106 T97 103 Z" />
+  <path class="steel-mid" d="M75 103 H77 V109.5 H75 Z M83 103 H85 V109.5 H83 Z M99 103 H101 V109.5 H99 Z M107 103 H109 V109.5 H107 Z" />
+  <path class="mast" d="M181 100 H195 L197 110 H179 Z M206 104 H216 V110 H206 Z" />
+  <circle class="raft" cx="188" cy="92" r="10" />
+  <path class="super-shade" d="M188 82 A10 10 0 0 0 188 102 A13 13 0 0 1 188 82 Z" />
+  <path class="dome-seam" d="M178.4 94 H197.6" />
+  <circle class="raft" cx="211" cy="99" r="6.4" />
+  <path class="super-shade" d="M211 92.6 A6.4 6.4 0 0 0 211 105.4 A8.6 8.6 0 0 1 211 92.6 Z" />
+  <path class="steel-mid" d="M228 104 H231 V110 H228 Z M225 97 L233 95.6 V105 L225 103.6 Z" />
+  <rect class="win-lit" x="233" y="95.2" width="2" height="10.2" />
+  <path class="whip" d="M62 110 Q61 84 55 66 M221 110 Q222 78 217 58" />
+  <use href="#gull" x="187" y="82" />
+
+  {/* ── Mast: lattice, yards, two radars, horn, wind vane, signal flags ── */}
+  <path class="mast" d="M143 112 L147 52 H149 L145.6 112 Z M156 112 L152 52 H150 L153.4 112 Z" />
+  <path class="lattice" d="M144.6 108 L153.6 98 M154.4 108 L145.4 98 M145.4 98 L153 88 M153.6 98 L146 88 M146 88 L152.4 79 M153 88 L146.8 79 M144.8 98 H153.8 M145.6 88 H153.2" />
+  <path class="mast" d="M122 73 H177 V77 H175 V80 H173 V77 H126 V80 H124 V77 H122 Z M136 63 H163 V66 H136 Z" />
+  <circle class="lamp-red" cx="125" cy="82" r="2" />
+  <circle class="win-lit" cx="174" cy="82" r="2" />
+  <path class="steel-mid" d="M157 84 L166 80.6 V91 L157 87.6 Z M153 84.6 H157 V87 H153 Z M164.5 69 H169.5 V73 H164.5 Z M147 55 H152 V58 H147 Z" />
+  <rect class="radar" x="152" y="65.5" width="30" height="4" />
+  <rect class="radar radar-2" x="130" y="50.6" width="39" height="4.4" />
+  <path class="pole-thin" d="M130 73 V64 M126 66 L134 62" />
+  <circle class="lamp-red" cx="126" cy="66" r="1.5" />
+  <circle class="mast-light" cx="149.5" cy="46" r="3.5" />
+  <path class="halyard" d="M145 55 Q99 89 60 105 M153 57 L239 100" />
+  {flags.map((f, i) => (
+    <g transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(6)`}>
+      <g class="signal" style={`--d:${(i * -0.35).toFixed(2)}s`}>
+        <use href={`#flag-${f.id}`} x="-5.5" />
+      </g>
+    </g>
+  ))}
+
+  {/* ── Hull: steel above, boot-top at the waterline, antifouling red below ── */}
+  <use href="#hull-shape" class="hull" />
+  <g clip-path="url(#hull-clip)">
+    {plates.map((p) => <rect class={`plate-${p.tone}`} x={p.x} y={p.y} width="62" height="17" />)}
+    <path class="hull-seam" d={`${STRAKES.map((y) => `M0 ${y} H${W}`).join(' ')} ${butts}`} />
+    <path class="rivets" d={STRAKES.map((y) => `M20 ${y + 2.6} H980`).join(' ')} />
+    {/* The flare of the bow catches the light; the quarter is in shade */}
+    <path class="bow-lite" d="M986 366 C979 408 969 440 963 460 H951 C957 436 964 404 968 370 Z" />
+    <path class="quarter" d="M15 385 H34 L50 460 H28 Z" />
+    <rect class="boot" x="0" y="446" width={W} height="10" />
+    <rect class="weed" x="0" y="454.5" width={W} height="1.5" />
+    <rect class="bottom" x="0" y="456" width={W} height="120" />
+    <path class="bottom-seam" d="M0 474 H1000 M0 494 H1000" />
+    <rect class="hull-shadow" x="0" y="385" width={W} height="14" />
+    {scuppers.map((x, i) => (
+      <>
+        <path class="rust" d={`M${x - 2.4} 402 h4.8 l-1.4 ${18 + (i % 3) * 9} h-1.8 Z`} />
+        <rect class="dark" x={x - 3.5} y="399.5" width="7" height="2.8" />
+      </>
+    ))}
+  </g>
+  <path class="sheer" d="M18 391 L904 391 L982 373" />
+
+  {/* Crew portholes along the quarter */}
+  {range(6).map((i) => (
+    <>
+      <circle class="port-rim" cx={102 + i * 21} cy="411.5" r="4.6" />
+      <circle class={i === 1 || i === 4 ? 'win-lit' : 'win'} cx={102 + i * 21} cy="411.5" r="3" />
+    </>
+  ))}
+  {/* Mooring chocks */}
+  {[48, 262, 820].map((x) => (
+    <>
+      <rect class="port-rim" x={x - 7} y="393.5" width="14" height="8" rx="4" />
+      <rect class="dark" x={x - 4.5} y="395.5" width="9" height="4" rx="2" />
+    </>
+  ))}
+  {/* Old tyres for fenders */}
+  {tyres.map((x, i) => (
+    <>
+      <path class="chain" d={`M${x} 387 V${410 + (i % 2) * 5}`} />
+      <circle class="tyre" cx={x} cy={417 + (i % 2) * 5} r="6.4" />
+    </>
+  ))}
+  {/* Accommodation ladder, stowed flat */}
+  <path class="gangway" d="M446 394 H574 V395.6 H446 Z M446 402 H574 V404 H446 Z" />
+  <path class="gangway-web" d={`M448 403 ${range(16).map((i) => `L${(456 + i * 7.6).toFixed(1)} ${i % 2 ? 403 : 395}`).join(' ')}`} />
+  {/* Pilot door and its rope ladder */}
+  <rect class="port-rim" x="652" y="402" width="20" height="22" />
+  <rect class="dark" x="654" y="404" width="16" height="20" />
+  <path class="rope" d="M657 420 V450 M667 420 V450" />
+  {range(6).map((i) => <rect class="plank" x="655.5" y={424 + i * 4.6} width="13" height="1.8" />)}
+  <path class="white" d="M680 404 H690 V410 H680 Z" />
+  <path class="bottom" d="M680 410 H690 V416 H680 Z" />
+  {/* Load line */}
+  <path class="mark" d="M498 424 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M493 424 H517 M526 414 V434 M526 416 H534 M526 422 H534 M526 428 H534" />
+
+  {/* ── Deck cargo fittings ── */}
+  <rect class="hatch" x="242" y="372" width="634" height="13" />
+  <rect class="louvre-rim" x="242" y="372" width="634" height="2.4" />
+  {range(32).map((i) => <rect class="hatch-rib" x={(250 + i * 19.7).toFixed(1)} y="376" width="3" height="9" />)}
+  {[242, 449, 659, 866].map((x) => <rect x={x} y="376.5" width="10" height="6" fill="url(#hazard)" />)}
+  {/* Lashing bridges in the gaps between the bays, with a lamp on each */}
+  {[450.5, 660.5].map((x) => (
+    <>
+      <path class="lash" d={`M${x} 226 h1.8 v146 h-1.8 Z M${x + 5.2} 226 h1.8 v146 h-1.8 Z`} />
+      {range(24).map((i) => <rect class="lash" x={x} y={230 + i * 6} width="7" height="1.4" />)}
+      <path class="win-lit" d={`M${x + 1} 222 h5 v4 h-5 Z`} />
+    </>
+  ))}
+  {/* The forward one stands clear of the stack, with a floodlight aimed back at it */}
+  <path class="lash" d="M873 262 H875.4 V385 H873 Z M882 262 H884.4 V385 H882 Z M871 300 H890 V302 H871 Z M871 342 H890 V344 H871 Z" />
+  <path class="lattice" d="M874 300 L883 264 M874 342 L883 302 M874 384 L883 344" />
+  <path class="rail" d="M889 300 V291 H884 M889 342 V333 H884" />
+  <path class="steel-mid" d="M875 254 L884 257 L882 264 L873 261 Z" />
+  <path class="win-lit" d="M873.6 255 L875.6 254.2 L873.4 261.2 L871.6 260.4 Z" />
+
+  {/* ── Forecastle: breakwater, windlass, foremast, bell ── */}
+  <path class="hull" d="M891 385 L897 364 H901 L899 385 Z" />
+  <path class="steel-mid" d="M906 385 L908 374 H924 L927 380 V381 Z" />
+  <circle class="brass" cx="916" cy="371" r="7" />
+  <circle class="flag-y" cx="916" cy="371" r="4.4" />
+  <path class="winch-spoke" d="M916 366.6 V375.4 M911.6 371 H920.4" />
+  <path class="halyard" d="M954 296 L980 366 M954 296 L886 344" />
+  <rect class="mast" x="952" y="292" width="4" height="83" />
+  <path class="ladder-dark" d={`M959 306 V372 ${range(11).map((i) => `M956 ${309 + i * 6} h3`).join(' ')}`} />
+  <path class="mast" d="M943 304 H965 V306.4 H943 Z" />
+  <path class="steel-mid" d="M943 306.4 H948 L947 310 H944 Z M960 306.4 H965 L964 310 H961 Z" />
+  <path class="brass" d="M947.4 330 Q947.4 326 950 326 Q952.6 326 952.6 330 L953.6 332 H946.4 Z" />
+  <circle class="mast-light" cx="954" cy="289" r="3" />
+  {/* The bosun, waving */}
+  <g transform="translate(935 378)">
+    <path class="sleeve" d="M-3.6 -19.6 L-7 -13" />
+    <g class="wave">
+      <path class="sleeve" d="M3.6 -19.6 L8.6 -26.4" />
+      <circle class="skin" cx="9.4" cy="-27.6" r="1.6" />
+    </g>
+    <use href="#hand" />
+  </g>
+  {/* Bollards, then the rail in front of it all */}
+  <path class="steel-mid" d="M964 372 V365 H963 V363 H968 V365 H967 V371 Z M971 370.4 V363.4 H970 V361.4 H975 V363.4 H974 V369.6 Z" />
+  <path class="rail" d={`${railAt(15)} ${railAt(10)} ${railAt(5)} ${railPosts.map((x) => `M${x} ${deckAt(x).toFixed(1)} v-15`).join(' ')}`} />
+  <use href="#lifebuoy" x="902" y="376" />
+  <use href="#gull" x="979" y="352.4" />
+
+  {/* Anchor in its pocket, draught scale */}
+  <path class="pocket" d="M929 397 H949 L947 418 H931 Z" />
+  <path class="rust" d="M936 428 h5 l-1.4 18 h-2 Z" />
+  <circle class="port-rim" cx="939" cy="402" r="4.4" />
+  <circle class="dark" cx="939" cy="402" r="2.4" />
+  <path class="anchor" d="M939 404 V426 M929.5 417 Q931 427.5 939 428 Q947 427.5 948.5 417 M934 409 H944" />
+  <path class="anchor-fluke" d="M927 420 L929.4 413.6 L933.4 419 Z M951 420 L948.6 413.6 L944.6 419 Z" />
+  <g class="draught">
+    {draughts.map((d) => <text x={d.x} y={d.y} text-anchor="end">{d.m}</text>)}
+  </g>
+
+  {/* Name on the bow, port of registry on the quarter */}
+  <text class="ship-name" x="912" y="430" text-anchor="end">{name}</text>
+  <text class="ship-port" x="44" y="430">{name} · {port}</text>
+
+  {/* A deckhand on a hanging stage, touching up the paint on the L */}
+  <path class="rope" d="M757 386 V433 M785 386 V433" />
+  <rect class="plank" x="752" y="432" width="38" height="3" />
+  <g transform="translate(771 432)">
+    <path class="pole-thin" d="M10 -17.8 L16 -20" />
+    <rect class="white" x="15" y="-24" width="3.4" height="7" />
+    <path class="sleeve" d="M3.4 -19.4 L11 -17.6 M-3.4 -19.4 L-6 -12" />
+    <use href="#hand" />
+  </g>
+  <path class="steel-mid" d="M757.6 426 H764 L763.2 432 H758.4 Z" />
+  <path class="white" d="M757.4 425.4 H764.2 V427 H757.4 Z" />
+
+  {/* Gulls off the bow */}
+  <path class="gull-fly" d="M900 206 Q906 199 911 205 Q916 199 923 205" />
+  <path class="gull-fly fly-2" d="M938 176 Q942.6 170.6 946.4 175.2 Q950.4 170.6 956 175" />
+  <path class="gull-fly fly-3" d="M926 236 Q930 231.4 933 235.2 Q936.4 231.4 941 235" />
+</svg>
+
+<style>
+  .hull-art {
+    /* Thin steel seen against the page: it has to read on off-white and on black. */
+    --thin: #858a90;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  /* ── Shared paints ── */
+  .white { fill: #f1f1ec; }
+  .dark { fill: #15171a; }
+  .brass { fill: #c8901a; }
+  .steel-mid { fill: #7c8288; }
+  .flag-r { fill: #c0202c; }
+  .flag-y { fill: #e3ad26; }
+  .flag-b { fill: #2a5590; }
+  .flag-w { fill: #c8cbc9; }
+  .rust { fill: #9a5230; opacity: 0.5; }
+  .rust-solid { fill: #a3402a; }
+  .glint { fill: #fff; opacity: 0.13; }
+  .plank { fill: #b98a4a; }
+  .pole, .pole-thin, .halyard, .whip, .rail, .lattice, .ladder-dark {
+    fill: none;
+    stroke: var(--thin);
+    stroke-width: 1;
+  }
+  .pole { stroke-width: 2.4; stroke-linecap: round; }
+  .pole-thin { stroke-width: 1.4; }
+  .halyard { stroke-width: 0.8; }
+  .whip { stroke-width: 1.2; stroke-linecap: round; }
+  .rope { fill: none; stroke: #c9b78e; stroke-width: 1.1; }
+
+  /* ── Crew and birds ── */
+  .skin { fill: #d9a27c; }
+  .beard { fill: #5b3d2b; }
+  .navy, .trousers { fill: #2d4468; }
+  .vest { fill: #e8792b; }
+  .reflect { fill: #f3ecc0; }
+  .helmet { fill: #f0c02f; }
+  .sleeve { fill: none; stroke: #e8792b; stroke-width: 2.6; stroke-linecap: round; }
+  .wave {
+    transform-origin: 3.6px -19.6px;
+    animation: wave 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes wave {
+    from { transform: rotate(-16deg); }
+    to { transform: rotate(22deg); }
+  }
+  /* Grey enough to show on the off-white page. */
+  .gull-body { fill: #b9bec3; }
+  .gull-wing { fill: #6d7379; }
+  .gull-beak { fill: #e3a91c; }
+  .gull-leg { fill: none; stroke: #c8901a; stroke-width: 0.8; }
+  .gull-fly {
+    fill: none;
+    stroke: var(--thin);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: glide 9s ease-in-out infinite alternate;
+  }
+  .fly-2 { animation-duration: 12s; animation-delay: -4s; }
+  .fly-3 { animation-duration: 7s; animation-delay: -2s; }
+  @keyframes glide {
+    from { transform: translate(0, 0); }
+    to { transform: translate(22px, -14px); }
+  }
+
+  /* ── Funnel ── */
+  .funnel { fill: var(--funnel); }
+  .funnel-band { fill: var(--spot); }
+  .funnel-line { fill: #dcdcd6; }
+  .funnel-top { fill: #0d0e10; }
+  .funnel-shade { fill: #000; opacity: 0.28; }
+  .funnel-seam { fill: none; stroke: #383c42; stroke-width: 1; }
+  .pipe { fill: #3a3e44; }
+  .pipe-rim { fill: #6a7077; }
+  .louvre { fill: #0f1012; }
+  .louvre-rim { fill: #4b5057; }
+  .ladder { fill: none; stroke: #8d9298; stroke-width: 0.9; }
+
+  /* ── Accommodation ── */
+  .super { fill: var(--super); }
+  .super-shade { fill: var(--super-shade); }
+  .super-lite { fill: #ebebe6; }
+  .wall-seam { fill: none; stroke: var(--super-shade); stroke-width: 0.8; opacity: 0.8; }
+  .drain { fill: none; stroke: #8f8f88; stroke-width: 2; }
+  .drain-clip { fill: #77776f; }
+  .win { fill: var(--window); }
+  .win-lit { fill: var(--window-lit); }
+  .frame { fill: #9d9d96; }
+  .sill { fill: #efefea; }
+  .shape { fill: #4a3524; }
+  .leaf { fill: #3f7d4e; }
+  .pot { fill: #a3482e; }
+  .curtain { fill: #b3262f; opacity: 0.85; }
+  .blind { fill: #a9aaa4; }
+  .aircon { fill: #f1f1ec; }
+  .aircon-fan { fill: #8f9499; }
+  .sign {
+    fill: var(--antifoul);
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .davit { fill: #8f9499; }
+  .davit-fall { fill: none; stroke: #4b5057; stroke-width: 1; }
+  .boat { fill: #e8702a; }
+  .boat-top { fill: #f08a3c; }
+  .boat-shade { fill: #bf5518; }
+  .grab-line { fill: none; stroke: #f3ecc0; stroke-width: 0.8; }
+  .door { fill: #5a6570; }
+  .hose-box { fill: #c0202c; }
+  .hose { fill: none; stroke: #f1f1ec; stroke-width: 1.6; }
+  .buoy { fill: none; stroke: #f4f4ef; stroke-width: 2.8; }
+  .buoy-bands { fill: none; stroke: #d2323c; stroke-width: 2.8; stroke-dasharray: 3.3 3.3; }
+  .drum-hoop { fill: #000; opacity: 0.25; }
+  .stair { fill: none; stroke: #6d7379; stroke-width: 2.6; stroke-dasharray: 2.4 0.9; }
+
+  /* ── Bridge and mast ── */
+  .console { fill: #34393f; }
+  .wiper { fill: none; stroke: #8d9298; stroke-width: 0.8; }
+  .bridge-name {
+    fill: #2b2f34;
+    font-family: var(--font-heading);
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 3px;
+  }
+  .nav-green { fill: #3ddc84; }
+  .lamp-red { fill: #e0525b; }
+  .raft { fill: #e6e6e0; }
+  .dome-seam { fill: none; stroke: #a5a59e; stroke-width: 0.8; }
+  .mast { fill: #a5a59e; }
+  .radar {
+    fill: #bdbdb6;
+    animation: sweep 3.2s linear infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .radar-2 { animation-duration: 4.4s; }
+  @keyframes sweep {
+    0%, 100% { transform: scaleX(1); }
+    50% { transform: scaleX(0.15); }
+  }
+  .mast-light { fill: #f1c36a; animation: blink 2.4s steps(1) infinite; }
+  @keyframes blink {
+    0%, 70% { opacity: 1; }
+    71%, 100% { opacity: 0.25; }
+  }
+  .signal { animation: flutter 1.9s ease-in-out var(--d) infinite alternate; }
+  .ensign {
+    transform-origin: 11px 340px;
+    animation: flutter 2.3s ease-in-out infinite alternate;
+  }
+  @keyframes flutter {
+    from { transform: skewY(-5deg); }
+    to { transform: skewY(6deg) scaleX(0.94); }
+  }
+
+  /* ── Hull ── */
+  .hull { fill: var(--hull); }
+  .hull-shadow { fill: var(--hull-shadow); opacity: 0.8; }
+  .plate-hi { fill: #474d55; }
+  .plate-lo { fill: #363b41; }
+  .hull-seam { fill: none; stroke: #2f343a; stroke-width: 1.1; }
+  .rivets {
+    fill: none;
+    stroke: #565d66;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-dasharray: 0 6.2;
+  }
+  .rivets-lo { stroke: #4b5057; }
+  .bow-lite { fill: #fff; opacity: 0.07; }
+  .quarter { fill: #000; opacity: 0.18; }
+  .boot { fill: var(--boot); }
+  .weed { fill: #5d7a55; }
+  .bottom { fill: var(--antifoul); }
+  .bottom-seam { fill: none; stroke: #8e1c26; stroke-width: 1.1; }
+  .sheer { fill: none; stroke: var(--steel-line); stroke-width: 2.5; opacity: 0.75; }
+  .port-rim { fill: #747b83; }
+  .chain { fill: none; stroke: #8d9298; stroke-width: 1.3; stroke-dasharray: 2 1.2; }
+  .tyre { fill: none; stroke: #17181b; stroke-width: 5; }
+  .gangway { fill: #a7acb1; }
+  .gangway-web { fill: none; stroke: #8d9298; stroke-width: 1; }
+  .mark { fill: none; stroke: var(--steel-line); stroke-width: 1.3; opacity: 0.8; }
+  .hatch { fill: #2b2f34; }
+  .hatch-rib { fill: #1d2024; }
+  .lash { fill: #8d9298; }
+  .winch-spoke { fill: none; stroke: #8a6210; stroke-width: 1.2; }
+  .pocket { fill: #2a2e33; }
+  .anchor { fill: none; stroke: #a7acb1; stroke-width: 2.6; stroke-linecap: round; }
+  .anchor-fluke { fill: #a7acb1; }
+  .ship-name {
+    fill: var(--steel-line);
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 4px;
+  }
+  .ship-port {
+    fill: var(--steel-line);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    opacity: 0.85;
+  }
+  .draught text {
+    fill: var(--steel-line);
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+</style>
